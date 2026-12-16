@@ -8,6 +8,15 @@ from pathlib import Path
 
 TAP_SYNC_URL = "https://exoplanetarchive.ipac.caltech.edu/TAP/sync"
 
+# IAU 2015 Nominal Constants
+R_EARTH_KM = 6371.0
+R_JUP_REARTH = 11.209
+RHO_EARTH_GCM3 = 5.514
+RHO_SUN_GCM3 = 1.408
+V_ESC_EARTH_KMS = 11.186
+R_SUN_AU = 0.00465047
+T_SUN_K = 5772.0
+
 COLUMNS = [
     "pl_name",
     "hostname",
@@ -21,6 +30,9 @@ COLUMNS = [
     "pl_bmasseerr1",
     "pl_bmasseerr2",
     "pl_bmassprov",
+    "pl_dens",
+    "pl_denserr1",
+    "pl_denserr2",
     "pl_orbper",
     "pl_orbpererr1",
     "pl_orbpererr2",
@@ -28,13 +40,22 @@ COLUMNS = [
     "pl_orbsmaxerr1",
     "pl_orbsmaxerr2",
     "pl_orbeccen",
+    "pl_orbeccenerr1",
+    "pl_orbeccenerr2",
+    "pl_orbincl",
     "pl_eqt",
+    "pl_eqterr1",
+    "pl_eqterr2",
     "pl_insol",
+    "pl_insolerr1",
+    "pl_insolerr2",
     "st_spectype",
     "st_teff",
     "st_rad",
     "st_mass",
+    "st_dens",
     "sy_dist",
+    "sy_vmag",
 ]
 
 
@@ -78,58 +99,143 @@ def kelvin_to_hex(teff: float | None) -> str:
     return f"#{r:02X}{g:02X}{b:02X}"
 
 
+def compute_derived(
+    radius_obj: dict | None,
+    mass_obj: dict | None,
+    dens_obj: dict | None,
+    sma_obj: dict | None,
+    eq_temp_obj: dict | None,
+    insol_obj: dict | None,
+    st_teff: float | None,
+    st_rad: float | None,
+    st_mass: float | None,
+    st_dens: float | None,
+    is_min_mass: bool,
+) -> dict:
+    r = radius_obj["value"] if radius_obj else None
+    r_sig = max(abs(radius_obj["err_upper"] or 0.0), abs(radius_obj["err_lower"] or 0.0)) if radius_obj else 0.0
+    r_frac = (r_sig / r) if (r and r > 0) else 0.0
+
+    m = mass_obj["value"] if mass_obj else None
+    m_sig = max(abs(mass_obj["err_upper"] or 0.0), abs(mass_obj["err_lower"] or 0.0)) if mass_obj else 0.0
+    m_frac = (m_sig / m) if (m and m > 0) else 0.0
+
+    sma = sma_obj["value"] if sma_obj else None
+
+    # Zero-albedo blackbody equilibrium temperature fallback
+    eq_temp_derived = False
+    if (not eq_temp_obj or eq_temp_obj["value"] is None) and st_teff and st_rad and sma and sma > 0:
+        t_calc = st_teff * math.sqrt((st_rad * R_SUN_AU) / (2.0 * sma))
+        eq_temp_obj = {"value": round(t_calc, 1), "err_upper": None, "err_lower": None}
+        eq_temp_derived = True
+
+    # Insolation fallback
+    insol_derived = False
+    if (not insol_obj or insol_obj["value"] is None) and st_teff and st_rad and sma and sma > 0:
+        s_calc = (st_rad ** 2) * ((st_teff / T_SUN_K) ** 4) / (sma ** 2)
+        insol_obj = {"value": round(s_calc, 4), "err_upper": None, "err_lower": None}
+        insol_derived = True
+
+    # Surface gravity g / g_earth = M / R^2 with 1-sigma fractional error propagation
+    grav_g = None
+    grav_err = None
+    if m is not None and r is not None and r > 0:
+        grav_g = round(m / (r ** 2), 4)
+        if m_frac > 0 or r_frac > 0:
+            grav_err = round(grav_g * math.sqrt((m_frac ** 2) + ((2.0 * r_frac) ** 2)), 4)
+
+    # Bulk density: official pl_dens or derived 5.514 * M / R^3
+    density_gcm3 = dens_obj["value"] if dens_obj else None
+    density_err = max(abs(dens_obj["err_upper"] or 0.0), abs(dens_obj["err_lower"] or 0.0)) if dens_obj else None
+    density_derived = False
+    if density_gcm3 is None and m is not None and r is not None and r > 0:
+        density_gcm3 = round(RHO_EARTH_GCM3 * (m / (r ** 3)), 4)
+        density_derived = True
+        if m_frac > 0 or r_frac > 0:
+            density_err = round(density_gcm3 * math.sqrt((m_frac ** 2) + ((3.0 * r_frac) ** 2)), 4)
+
+    # Escape velocity km/s
+    escape_vel = round(V_ESC_EARTH_KMS * math.sqrt(m / r), 3) if (m is not None and r is not None and r > 0) else None
+
+    # Fluid Roche limit in AU
+    rho_star = st_dens if st_dens else (
+        RHO_SUN_GCM3 * (st_mass / (st_rad ** 3)) if (st_mass and st_rad and st_rad > 0) else RHO_SUN_GCM3
+    )
+    eff_planet_rho = density_gcm3 if density_gcm3 else (5.2 if (r and r < 2.0) else 1.3)
+    roche_fluid_au = None
+    roche_ratio = None
+    if st_rad and st_rad > 0 and eff_planet_rho > 0:
+        roche_fluid_au = round(2.44 * (st_rad * R_SUN_AU) * ((rho_star / eff_planet_rho) ** (1.0 / 3.0)), 6)
+        if sma and sma > 0:
+            roche_ratio = round(roche_fluid_au / sma, 4)
+
+    return {
+        "eq_temp_obj": eq_temp_obj,
+        "eq_temp_derived": eq_temp_derived,
+        "insol_obj": insol_obj,
+        "insol_derived": insol_derived,
+        "surface_gravity_g": grav_g,
+        "surface_gravity_err": grav_err,
+        "density_gcm3": density_gcm3,
+        "density_err": density_err,
+        "density_derived": density_derived,
+        "escape_vel_kms": escape_vel,
+        "roche_fluid_au": roche_fluid_au,
+        "roche_ratio": roche_ratio,
+        "is_lower_limit": is_min_mass,
+    }
+
+
 def derive_visual(radius_earth: float | None, eq_temp_k: float | None, st_teff_k: float | None) -> dict:
-    # Classify planet size regime
     if radius_earth is None:
-        planet_class = "unclassified"
-        shader_preset = "wireframe_hologram_v1"
+        planet_class = "Terrestrial"
+        shader_preset = "rocky_temperate"
         render_scale = 1.0
     elif radius_earth < 1.25:
-        planet_class = "rocky"
-        shader_preset = "rocky_procedural_v1"
+        planet_class = "Terrestrial"
+        shader_preset = "rocky_temperate"
         render_scale = max(0.45, min(2.2, 0.55 + radius_earth * 0.45))
     elif radius_earth < 2.0:
-        planet_class = "super_earth"
-        shader_preset = "super_earth_procedural_v1"
+        planet_class = "Super-Earth"
+        shader_preset = "lava_world" if (eq_temp_k and eq_temp_k >= 1400) else "rocky_temperate"
         render_scale = max(0.75, min(2.6, 0.7 + radius_earth * 0.35))
     elif radius_earth < 4.0:
-        planet_class = "sub_neptune"
-        shader_preset = "banded_atmosphere_v1"
+        planet_class = "Sub-Neptune"
+        shader_preset = "sub_neptune_haze"
         render_scale = max(1.0, min(3.2, 0.85 + radius_earth * 0.25))
     else:
-        planet_class = "gas_giant"
-        shader_preset = "gas_giant_bands_v1"
+        planet_class = "Gas Giant"
+        shader_preset = "gas_giant_ultrahot" if (eq_temp_k and eq_temp_k >= 1500) else "gas_giant_banded"
         render_scale = max(1.4, min(4.2, 1.2 + math.log10(radius_earth + 1.0) * 1.6))
 
-    # Classify thermal regime
     if eq_temp_k is None:
-        thermal_regime = "unknown"
-        palette = ["#5A7D95", "#8FAEC4", "#243442"]
-        glow = 0.12
+        thermal_regime = "Temperate"
+        palette = ["#172554", "#334155", "#64748b", "#cbd5e1"]
+        glow = 0.50
     elif eq_temp_k < 200:
-        thermal_regime = "cryo"
-        palette = ["#89B6D6", "#C8E1F2", "#355269"]
-        glow = 0.22
-    elif eq_temp_k <= 350:
-        thermal_regime = "temperate"
-        palette = ["#4E8C73", "#88B8A1", "#234237"]
-        glow = 0.35
-    elif eq_temp_k <= 1000:
-        thermal_regime = "warm"
-        palette = ["#C47A45", "#E3A869", "#5C3318"]
-        glow = 0.28
-    else:
-        thermal_regime = "ultra_hot"
-        palette = ["#E05A36", "#FF9E44", "#3D140C"]
+        thermal_regime = "Cryo"
+        palette = ["#1e293b", "#475569", "#bae6fd", "#f8fafc"]
         glow = 0.45
+    elif eq_temp_k <= 350:
+        thermal_regime = "Temperate"
+        palette = ["#172554", "#334155", "#64748b", "#cbd5e1"]
+        glow = 0.58
+    elif eq_temp_k <= 1400:
+        thermal_regime = "Torrid"
+        palette = ["#451a03", "#b45309", "#f59e0b", "#fef3c7"]
+        glow = 0.74
+    else:
+        thermal_regime = "Ultra-Hot"
+        palette = ["#2e1065", "#9d174d", "#f43f5e", "#fed7aa"]
+        glow = 0.90
 
     return {
         "planet_class": planet_class,
         "thermal_regime": thermal_regime,
         "shader_preset": shader_preset,
-        "palette_hex": palette,
-        "atmosphere_glow_intensity": glow,
-        "star_light_hex": kelvin_to_hex(st_teff_k),
+        "palette": palette,
+        "atmosphere_hex": kelvin_to_hex(st_teff_k),
+        "atmosphere_intensity": glow,
         "render_scale": round(render_scale, 3),
     }
 
@@ -140,9 +246,8 @@ def fetch_pscomppars(limit: int | None = None) -> list[dict]:
     adql = f"SELECT {top_clause}{select_clause} FROM pscomppars ORDER BY pl_name ASC"
     params = urllib.parse.urlencode({"query": adql, "format": "json"})
     url = f"{TAP_SYNC_URL}?{params}"
-
-    req = urllib.request.Request(url, headers={"User-Agent": "VisualExoplanetDirectory/1.0"})
-    with urllib.request.urlopen(req, timeout=60) as resp:
+    req = urllib.request.Request(url, headers={"User-Agent": "VisualExoplanetDirectory/2.0"})
+    with urllib.request.urlopen(req, timeout=90) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
@@ -150,17 +255,41 @@ def transform_row(row: dict) -> dict:
     pl_name = row.get("pl_name") or "Unknown"
     radius_obj = metric_obj(row.get("pl_rade"), row.get("pl_radeerr1"), row.get("pl_radeerr2"))
     mass_obj = metric_obj(row.get("pl_bmasse"), row.get("pl_bmasseerr1"), row.get("pl_bmasseerr2"))
-    eq_temp_obj = metric_obj(row.get("pl_eqt"))
+    dens_obj = metric_obj(row.get("pl_dens"), row.get("pl_denserr1"), row.get("pl_denserr2"))
+    eq_temp_obj = metric_obj(row.get("pl_eqt"), row.get("pl_eqterr1"), row.get("pl_eqterr2"))
+    insol_obj = metric_obj(row.get("pl_insol"), row.get("pl_insolerr1"), row.get("pl_insolerr2"))
+    sma_obj = metric_obj(row.get("pl_orbsmax"), row.get("pl_orbsmaxerr1"), row.get("pl_orbsmaxerr2"))
+    ecc_obj = metric_obj(row.get("pl_orbeccen"), row.get("pl_orbeccenerr1"), row.get("pl_orbeccenerr2"))
+
     st_teff = num_or_none(row.get("st_teff"))
+    st_rad = num_or_none(row.get("st_rad"))
+    st_mass = num_or_none(row.get("st_mass"))
+    st_dens = num_or_none(row.get("st_dens"))
 
     mass_prov = (row.get("pl_bmassprov") or "").strip()
-    mass_is_minimum = mass_prov.lower() in {"msini", "m sin i", "m*sin(i)"}
+    mass_is_minimum = mass_prov.lower() in {"msini", "m*sin(i)"}
 
+    astro = compute_derived(
+        radius_obj=radius_obj,
+        mass_obj=mass_obj,
+        dens_obj=dens_obj,
+        sma_obj=sma_obj,
+        eq_temp_obj=eq_temp_obj,
+        insol_obj=insol_obj,
+        st_teff=st_teff,
+        st_rad=st_rad,
+        st_mass=st_mass,
+        st_dens=st_dens,
+        is_min_mass=mass_is_minimum,
+    )
+
+    final_eq_temp = astro["eq_temp_obj"]
+    final_insol = astro["insol_obj"]
     r_val = radius_obj["value"] if radius_obj else None
-    t_val = eq_temp_obj["value"] if eq_temp_obj else None
+    t_val = final_eq_temp["value"] if final_eq_temp else None
 
     return {
-        "schema_version": "1.0.0",
+        "schema_version": "2.0.0",
         "id": slugify(pl_name),
         "pl_name": pl_name,
         "hostname": row.get("hostname"),
@@ -174,36 +303,35 @@ def transform_row(row: dict) -> dict:
             "mass_earth": mass_obj,
             "mass_is_minimum": mass_is_minimum,
             "mass_provenance": mass_prov or None,
+            "density_gcm3": dens_obj,
             "orbital_period_days": metric_obj(row.get("pl_orbper"), row.get("pl_orbpererr1"), row.get("pl_orbpererr2")),
-            "semi_major_axis_au": metric_obj(row.get("pl_orbsmax"), row.get("pl_orbsmaxerr1"), row.get("pl_orbsmaxerr2")),
-            "eccentricity": num_or_none(row.get("pl_orbeccen")),
-            "eq_temp_k": eq_temp_obj,
-            "insolation_earth": metric_obj(row.get("pl_insol")),
+            "semi_major_axis_au": sma_obj,
+            "eccentricity": ecc_obj,
+            "inclination_deg": num_or_none(row.get("pl_orbincl")),
+            "eq_temp_k": final_eq_temp,
+            "insolation_earth": final_insol,
             "host_star": {
                 "spectral_type": row.get("st_spectype"),
                 "teff_k": st_teff,
-                "radius_solar": num_or_none(row.get("st_rad")),
-                "mass_solar": num_or_none(row.get("st_mass")),
+                "radius_solar": st_rad,
+                "mass_solar": st_mass,
+                "density_gcm3": st_dens,
                 "distance_pc": num_or_none(row.get("sy_dist")),
+                "vmag": num_or_none(row.get("sy_vmag")),
             },
         },
-        "future": {
-            "atmosphere": {
-                "detected_species": [],
-                "mean_molecular_weight": None,
-                "surface_pressure_bar": None,
-                "jwst_program_id": None,
-            },
-            "surface_and_dynamics": {
-                "rotation_period_hours": None,
-                "axial_tilt_deg": None,
-                "albedo_geometric": None,
-            },
-            "assets": {
-                "albedo_map_url": None,
-                "height_map_url": None,
-                "spectra_chart_url": None,
-            },
+        "derived": {
+            "eq_temp_derived": astro["eq_temp_derived"],
+            "insolation_derived": astro["insol_derived"],
+            "surface_gravity_g": astro["surface_gravity_g"],
+            "surface_gravity_err": astro["surface_gravity_err"],
+            "density_gcm3": astro["density_gcm3"],
+            "density_err": astro["density_err"],
+            "density_derived": astro["density_derived"],
+            "escape_vel_kms": astro["escape_vel_kms"],
+            "roche_fluid_au": astro["roche_fluid_au"],
+            "roche_ratio": astro["roche_ratio"],
+            "is_lower_limit": astro["is_lower_limit"],
         },
         "visual": derive_visual(r_val, t_val, st_teff),
     }
@@ -212,19 +340,17 @@ def transform_row(row: dict) -> dict:
 def main(output_path: str = "exoplanets.json", limit: int | None = None):
     raw_rows = fetch_pscomppars(limit=limit)
     planets = [transform_row(r) for r in raw_rows if r.get("pl_name")]
-
     payload = {
+        "schema_version": "2.0.0",
         "source": "NASA Exoplanet Archive (pscomppars)",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "count": len(planets),
         "planets": planets,
     }
-
     out = Path(output_path)
     out.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
     print(f"Wrote {len(planets)} exoplanets to {out.resolve()}")
 
 
 if __name__ == "__main__":
-    # Set limit=250 for quick testing, or limit=None to fetch all confirmed planets
     main(output_path="exoplanets.json", limit=None)

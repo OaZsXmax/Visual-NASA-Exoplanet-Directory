@@ -911,6 +911,21 @@
       return 'Terrestrial';
     }
 
+    function normalizeThermalRegimeName(rawRegime, tempK = null) {
+      const r = String(rawRegime || '').trim().toLowerCase();
+      if (r === 'cryo' || r === 'cold' || r === 'frozen') return 'Cryo';
+      if (r === 'temperate' || r === 'habitable') return 'Temperate';
+      if (r === 'torrid' || r === 'warm' || r === 'hot') return 'Torrid';
+      if (r === 'ultra-hot' || r === 'ultra_hot' || r === 'ultrahot') return 'Ultra-Hot';
+      if (tempK !== null && Number.isFinite(tempK)) {
+        if (tempK < 200) return 'Cryo';
+        if (tempK <= 350) return 'Temperate';
+        if (tempK <= 1400) return 'Torrid';
+        return 'Ultra-Hot';
+      }
+      return 'Temperate';
+    }
+
     function kelvinToHex(teff) {
       const t = safeNumber(teff, 5772);
       if (t <= 0) return '#FFF4E8';
@@ -951,8 +966,7 @@
         eqTemp = { value: Math.round(star.teff_k * Math.sqrt(rStarAu / (2.0 * smaObj.value))), err_upper: null, err_lower: null };
         eqTempDerived = true;
       } else if (!eqTemp) {
-        eqTemp = { value: 288, err_upper: null, err_lower: null };
-        eqTempDerived = true;
+        eqTemp = { value: null, err_upper: null, err_lower: null };
       }
 
       let insol = measured.insolation_earth;
@@ -1022,15 +1036,14 @@
     function buildCharacteristicProfile(planet) {
       const m = planet.measured;
       const astro = planet.derived || computeAstrophysics(m, planet);
-      const r = m.radius_earth?.value ?? null;
-      const t = m.eq_temp_k?.value ?? null;
-      const ecc = m.eccentricity?.value ?? 0;
+      const r = m.radius_earth ? m.radius_earth.value : null;
+      const t = m.eq_temp_k ? m.eq_temp_k.value : null;
+      const ecc = m.eccentricity ? m.eccentricity.value : 0;
       const dens = astro.density_gcm3;
       const grav = astro.surface_gravity_g;
-      const insol = m.insolation_earth?.value ?? null;
+      const insol = m.insolation_earth ? m.insolation_earth.value : null;
       const hasMass = m.mass_earth && m.mass_earth.value !== null;
 
-      // 1. Bulk Structure & Gravity Regime
       let structureLabel = 'Unconstrained Bulk';
       let structureSource = 'DERIVED';
       if (dens !== null) {
@@ -1051,14 +1064,12 @@
         ? `${grav.toFixed(2)} g\u2295 (${grav > 1.8 ? 'High Surface Gravity' : grav < 0.7 ? 'Low Surface Gravity' : 'Near-Earth Gravity'})`
         : (hasMass ? 'Computed' : 'Mass Unmeasured');
 
-      // 2. Thermal & Irradiation Regime
-      let thermalProfile = `${planet.visual.thermal_regime} (${t !== null ? `${Math.round(t)} K` : 'N/A'})`;
+      let thermalProfile = `${planet.visual.thermal_regime} (${t !== null ? formatTemp(t) : 'N/A'})`;
       if (insol !== null) {
         const fluxTag = insol > 200 ? 'Extreme Flux' : insol > 5 ? 'Elevated Flux' : insol < 0.25 ? 'Faint Flux' : 'Moderate Flux';
         thermalProfile += ` \u2022 ${insol.toLocaleString()} S\u2295 (${fluxTag})`;
       }
 
-      // 3. Orbital Dynamics & Tidal/Roche Margin
       let orbitProfile = ecc > 0.35
         ? `Eccentric Ellipse (e = ${ecc.toFixed(3)})`
         : ecc > 0.08
@@ -1163,21 +1174,13 @@
             : Math.max(1.2, Math.min(2.9, 1.15 + Math.log10(rv + 1) * 1.15));
       }
 
-      let thermalRegime = rawVis.thermal_regime || 'Temperate';
-      let palette = Array.isArray(rawVis.palette) && rawVis.palette.length >= 4 ? rawVis.palette : null;
-      let glow = safeNumber(rawVis.atmosphere_intensity, null);
-
-      if (!rawVis.thermal_regime && tVal !== null) {
-        if (tempK < 200) {
-          thermalRegime = 'Cryo';
-        } else if (tempK <= 350) {
-          thermalRegime = 'Temperate';
-        } else if (tempK <= 1400) {
-          thermalRegime = 'Torrid';
-        } else {
-          thermalRegime = 'Ultra-Hot';
-        }
-      }
+      const thermalRegime = normalizeThermalRegimeName(rawVis.thermal_regime, tVal !== null ? tempK : null);
+      let palette = Array.isArray(rawVis.palette) && rawVis.palette.length >= 4
+        ? rawVis.palette
+        : (Array.isArray(rawVis.palette_hex) && rawVis.palette_hex.length >= 3
+          ? [rawVis.palette_hex[0], rawVis.palette_hex[1], rawVis.palette_hex[2], rawVis.palette_hex[3] || '#f8fafc']
+          : null);
+      let glow = safeNumber(rawVis.atmosphere_intensity !== undefined ? rawVis.atmosphere_intensity : rawVis.atmosphere_glow_intensity, null);
 
       if (!palette) {
         const starTint = kelvinToHex(starK);
@@ -1249,7 +1252,7 @@
         glow = Math.max(0.28, Math.min(0.92, baseGlow));
       }
 
-      const atmoHex = rawVis.atmosphere_hex || (
+      const atmoHex = rawVis.atmosphere_hex || rawVis.star_light_hex || (
         planetClass === 'Sub-Neptune'
           ? mixHex('#7dd3fc', kelvinToHex(starK), 0.35)
           : kelvinToHex(starK)
@@ -1271,20 +1274,21 @@
       const m = item.measured && typeof item.measured === 'object' ? item.measured : {};
       const star = m.host_star && typeof m.host_star === 'object' ? m.host_star : {};
       const disc = item.discovery && typeof item.discovery === 'object' ? item.discovery : {};
+      const fut = item.future && typeof item.future === 'object' ? item.future : {};
 
-      const rObj = normalizeMetricObj(m.radius_earth !== undefined ? m.radius_earth : item.pl_rade, 1.0, 0.08) || { value: 1.0, err_upper: 0.08, err_lower: -0.08 };
+      const rObj = normalizeMetricObj(m.radius_earth !== undefined ? m.radius_earth : item.pl_rade, null, null);
       const tObj = normalizeMetricObj(m.eq_temp_k !== undefined ? m.eq_temp_k : item.pl_eqt, null, null);
-      const pObj = normalizeMetricObj(m.orbital_period_days !== undefined ? m.orbital_period_days : item.pl_orbper, 10.0, null) || { value: 10.0, err_upper: null, err_lower: null };
-      const smaObj = normalizeMetricObj(m.semi_major_axis_au !== undefined ? m.semi_major_axis_au : item.pl_orbsmax, 0.1, null) || { value: 0.1, err_upper: null, err_lower: null };
+      const pObj = normalizeMetricObj(m.orbital_period_days !== undefined ? m.orbital_period_days : item.pl_orbper, null, null);
+      const smaObj = normalizeMetricObj(m.semi_major_axis_au !== undefined ? m.semi_major_axis_au : item.pl_orbsmax, null, null);
       const massObj = normalizeMetricObj(m.mass_earth !== undefined ? m.mass_earth : item.pl_bmasse, null, null);
       const insolObj = normalizeMetricObj(m.insolation_earth !== undefined ? m.insolation_earth : item.pl_insol, null, null);
       const densObj = normalizeMetricObj(m.density_gcm3 !== undefined ? m.density_gcm3 : item.pl_dens, null, null);
-      const eccObj = normalizeMetricObj(m.eccentricity !== undefined ? m.eccentricity : item.pl_orbeccen, 0, null) || { value: 0, err_upper: null, err_lower: null };
+      const eccObj = normalizeMetricObj(m.eccentricity !== undefined ? m.eccentricity : item.pl_orbeccen, 0, null);
 
-      const teff = safeNumber(star.teff_k !== undefined ? star.teff_k : item.st_teff, 5778);
-      const distPc = safeNumber(star.distance_pc !== undefined ? star.distance_pc : item.sy_dist, 0);
-      const radSolar = safeNumber(star.radius_solar !== undefined ? star.radius_solar : item.st_rad, 1.0);
-      const massSolar = safeNumber(star.mass_solar !== undefined ? star.mass_solar : item.st_mass, 1.0);
+      const teff = safeNumber(star.teff_k !== undefined ? star.teff_k : item.st_teff, null);
+      const distPc = safeNumber(star.distance_pc !== undefined ? star.distance_pc : item.sy_dist, null);
+      const radSolar = safeNumber(star.radius_solar !== undefined ? star.radius_solar : item.st_rad, null);
+      const massSolar = safeNumber(star.mass_solar !== undefined ? star.mass_solar : item.st_mass, null);
       const densStar = safeNumber(star.density_gcm3 !== undefined ? star.density_gcm3 : item.st_dens, null);
 
       const provStr = String(m.mass_provenance || item.pl_bmassprov || '').toLowerCase();
@@ -1316,6 +1320,8 @@
 
       const plName = String(item.pl_name || `Target-${idx + 1}`);
       const slug = plName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `target-${idx + 1}`;
+      const rForVis = rObj ? rObj.value : null;
+      const tForVis = astro.eq_temp ? astro.eq_temp.value : null;
 
       return {
         id: String(item.id || slug),
@@ -1327,8 +1333,13 @@
           facility: String(disc.facility || item.disc_facility || 'NASA Exoplanet Archive')
         },
         measured: measuredBlock,
+        future: {
+          atmosphere: fut.atmosphere || { detected_species: [], mean_molecular_weight: null, surface_pressure_bar: null, jwst_program_id: null },
+          surface_and_dynamics: fut.surface_and_dynamics || { rotation_period_hours: null, axial_tilt_deg: null, albedo_geometric: null },
+          assets: fut.assets || { albedo_map_url: null, height_map_url: null, spectra_chart_url: null }
+        },
         derived: astro,
-        visual: deriveVisual(rObj.value, astro.eq_temp.value, teff, item.visual, {
+        visual: deriveVisual(rForVis, tForVis, teff, item.visual, {
           insolation: astro.insolation ? astro.insolation.value : null,
           density: astro.density_gcm3
         })
@@ -1380,7 +1391,8 @@
     }
 
     function formatTemp(kelvin) {
-      const k = safeNumber(kelvin, 288);
+      const k = safeNumber(kelvin, null);
+      if (k === null) return 'N/A';
       if (useCelsius) {
         return `${Math.round(k - 273.15)} \u00b0C`;
       }
@@ -1394,6 +1406,7 @@
       if (up === null && lo === null) return '';
       const upAbs = Math.abs(up || 0);
       const loAbs = Math.abs(lo !== null ? lo : upAbs);
+      if (upAbs === 0 && loAbs === 0) return '';
       if (Math.abs(upAbs - loAbs) < Math.pow(10, -(decimals + 1))) {
         return `\u00b1${upAbs.toFixed(decimals)}${unit}`;
       }
@@ -1444,7 +1457,6 @@
     function computeFramingDistance(renderScale) {
       const rScale = Math.max(0.4, safeNumber(renderScale, 1.0));
       const fovRad = (CAMERA_FOV_DEG * Math.PI) / 180;
-      // Fit the full planet sphere comfortably (~38% of viewport height) with generous breathing room
       const distForSphere = (rScale * 1.15) / (Math.tan(fovRad * 0.5) * 0.42);
       return Math.max(4.8, Math.min(18.0, distForSphere));
     }
@@ -1904,10 +1916,10 @@
         gas_giant_ultrahot: 3,
         sub_neptune_haze: 4
       };
-      const tVal = planet.measured.eq_temp_k.value;
+      const tVal = safeNumber(planet.measured.eq_temp_k ? planet.measured.eq_temp_k.value : null, 288);
       const thermalHeat = Math.max(0, Math.min(1.0, (tVal - 500) / 1400));
-      const rVal = safeNumber(planet.measured.radius_earth?.value, 1.0);
-      const pVal = safeNumber(planet.measured.orbital_period_days?.value, 10.0);
+      const rVal = safeNumber(planet.measured.radius_earth ? planet.measured.radius_earth.value : null, 1.0);
+      const pVal = safeNumber(planet.measured.orbital_period_days ? planet.measured.orbital_period_days.value : null, 10.0);
       const paramSeed = ((rVal * 13.37 + tVal * 0.19 + pVal * 0.71) % 97.0) + 1.0;
 
       const pUniforms = planetMesh.material.uniforms;
@@ -1973,7 +1985,7 @@
         return;
       }
 
-      const targetR = Math.max(0.1, currentPlanet.measured.radius_earth.value);
+      const targetR = Math.max(0.1, safeNumber(currentPlanet.measured.radius_earth ? currentPlanet.measured.radius_earth.value : null, 1.0));
       const refR = ghostScaleMode === 'EARTH' ? 1.0 : IAU.R_JUP_REARTH;
       const ratio = refR / targetR;
       const planetVisualR = currentPlanet.visual.render_scale;
@@ -2024,12 +2036,12 @@
 
       planetGroup.updateMatrixWorld(true);
 
-      if (layers.ecliptic && phaseSweepPivot && phaseTag) {
+      const per = currentPlanet.measured.orbital_period_days ? currentPlanet.measured.orbital_period_days.value : null;
+      if (layers.ecliptic && phaseSweepPivot && phaseTag && per !== null) {
         const beaconObj = phaseSweepPivot.getObjectByName('keplerBeaconMesh');
         const chevronLocal = beaconObj ? beaconObj.position.clone() : new THREE.Vector3(1.45, 0, 0);
         const chevronWorld = chevronLocal.applyMatrix4(phaseSweepPivot.matrixWorld);
         const screenPt = project3DToScreen(chevronWorld);
-        const per = currentPlanet.measured.orbital_period_days.value;
         const perStr = per < 10 ? `${per.toFixed(2)}d` : `${per.toFixed(1)}d`;
         phaseTag.firstElementChild.textContent = `KEPLER PHASE // T=${perStr} (${timeWarpFactor.toLocaleString()}x)`;
         phaseTag.style.left = `${screenPt.x.toFixed(1)}px`;
@@ -2045,14 +2057,19 @@
       const eqPt = project3DToScreen(eqWorld);
       const polePt = project3DToScreen(poleWorld);
 
+      const rVal = currentPlanet.measured.radius_earth ? currentPlanet.measured.radius_earth.value : null;
+      const rPinLabel = rVal !== null ? `${rVal.toFixed(2)} R\u2295` : 'R: N/A';
+      const tVal = currentPlanet.measured.eq_temp_k ? currentPlanet.measured.eq_temp_k.value : null;
+      const tPinLabel = tVal !== null ? formatTemp(tVal) : 'T: N/A';
+
       let linesHtml = `
         <line x1="${eqPt.x.toFixed(1)}" y1="${eqPt.y.toFixed(1)}" x2="${(eqPt.x + 28).toFixed(1)}" y2="${(eqPt.y - 16).toFixed(1)}" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1" />
         <circle cx="${eqPt.x.toFixed(1)}" cy="${eqPt.y.toFixed(1)}" r="2.5" fill="#38bdf8" />
-        <text x="${(eqPt.x + 32).toFixed(1)}" y="${(eqPt.y - 13).toFixed(1)}" fill="#bae6fd" font-size="9" font-family="JetBrains Mono">${currentPlanet.measured.radius_earth.value.toFixed(2)} R&#8853;</text>
+        <text x="${(eqPt.x + 32).toFixed(1)}" y="${(eqPt.y - 13).toFixed(1)}" fill="#bae6fd" font-size="9" font-family="JetBrains Mono">${rPinLabel}</text>
 
         <line x1="${polePt.x.toFixed(1)}" y1="${polePt.y.toFixed(1)}" x2="${(polePt.x + 24).toFixed(1)}" y2="${(polePt.y - 22).toFixed(1)}" stroke="#f59e0b" stroke-opacity="0.55" stroke-width="1" />
         <circle cx="${polePt.x.toFixed(1)}" cy="${polePt.y.toFixed(1)}" r="2.5" fill="#f59e0b" />
-        <text x="${(polePt.x + 28).toFixed(1)}" y="${(polePt.y - 19).toFixed(1)}" fill="#fde68a" font-size="9" font-family="JetBrains Mono">${formatTemp(currentPlanet.measured.eq_temp_k.value)}</text>
+        <text x="${(polePt.x + 28).toFixed(1)}" y="${(polePt.y - 19).toFixed(1)}" fill="#fde68a" font-size="9" font-family="JetBrains Mono">${tPinLabel}</text>
       `;
 
       if (ghostScaleMode !== 'NONE' && ghostCompareMesh && ghostCompareMesh.visible) {
@@ -2101,7 +2118,7 @@
         ghostCompareMesh.rotation.y += 0.0025;
       }
 
-      if (currentPlanet && currentPlanet.measured.orbital_period_days) {
+      if (currentPlanet && currentPlanet.measured.orbital_period_days && currentPlanet.measured.orbital_period_days.value > 0) {
         const periodDays = Math.max(0.05, currentPlanet.measured.orbital_period_days.value);
         const periodSeconds = periodDays * 86400;
         const physicalOmega = (Math.PI * 2) / periodSeconds;
@@ -2154,82 +2171,111 @@
       const m = p.measured;
       const astro = p.derived || computeAstrophysics(m, p);
       const star = m.host_star;
-      const ly = (star.distance_pc * IAU.PC_TO_LY).toFixed(1);
-      const tVal = m.eq_temp_k.value;
+      const distPc = safeNumber(star.distance_pc, null);
+      const distStr = distPc !== null ? `${distPc.toFixed(2)} pc // ${(distPc * IAU.PC_TO_LY).toFixed(1)} ly` : 'DISTANCE: N/A';
+      const distShort = distPc !== null ? `${distPc.toFixed(1)} pc` : 'DIST N/A';
+      const tVal = m.eq_temp_k ? m.eq_temp_k.value : null;
       const limitPrefix = astro.is_lower_limit ? '\u2265 ' : '';
 
       document.getElementById('top-planet-name').textContent = p.pl_name;
       document.getElementById('top-planet-class').textContent =
         `${p.visual.planet_class.toUpperCase()} // ${p.visual.thermal_regime.toUpperCase()} (${formatTemp(tVal)})`;
-      document.getElementById('top-planet-dist').textContent = `${star.distance_pc.toFixed(2)} pc // ${ly} ly`;
+      document.getElementById('top-planet-dist').textContent = distStr;
 
       document.getElementById('mobile-planet-name').textContent = p.pl_name;
       document.getElementById('mobile-planet-meta').textContent =
-        `${p.visual.planet_class} \u2022 ${formatTemp(tVal)} \u2022 ${star.distance_pc.toFixed(1)} pc`;
+        `${p.visual.planet_class} \u2022 ${formatTemp(tVal)} \u2022 ${distShort}`;
 
+      const teffDisplay = star.teff_k !== null ? `${Math.round(star.teff_k).toLocaleString()} K` : 'TEFF N/A';
       document.getElementById('center-star-vector-label').textContent =
-        `STARLIGHT: ${star.spectral_type} (${star.teff_k.toLocaleString()} K)`;
+        `STARLIGHT: ${star.spectral_type} (${teffDisplay})`;
 
       const rocheAlert = astro.roche_ratio && astro.roche_ratio > 0.85
         ? ` <span class="text-rose-400">[ROCHE WARNING: ${(astro.roche_ratio * 100).toFixed(0)}%]</span>`
         : '';
+      const rSummary = m.radius_earth && m.radius_earth.value !== null ? `${m.radius_earth.value} R\u2295` : 'N/A';
       document.getElementById('left-honest-summary').innerHTML =
-        `Radiative model driven strictly by radius (<span class="text-sky-300 font-mono">${m.radius_earth.value} R\u2295</span>), temp (<span class="text-amber-300 font-mono">${formatTemp(tVal)}</span>${astro.eq_temp_derived ? ' DERIVED' : ''}), and <span class="text-sky-300 font-mono">${star.spectral_type}</span> starlight.${rocheAlert}`;
+        `Radiative model driven strictly by radius (<span class="text-sky-300 font-mono">${rSummary}</span>), temp (<span class="text-amber-300 font-mono">${formatTemp(tVal)}</span>${astro.eq_temp_derived ? ' DERIVED' : ''}), and <span class="text-sky-300 font-mono">${star.spectral_type}</span> starlight.${rocheAlert}`;
 
       // Module 01: Radius
-      const r = m.radius_earth.value;
-      const rUp = r + Math.abs(m.radius_earth.err_upper || 0);
-      const rLo = Math.max(0.05, r - Math.abs(m.radius_earth.err_lower || 0));
-      document.getElementById('tel-radius-val').textContent = `${r.toFixed(2)} R\u2295`;
-      document.getElementById('tel-radius-err').textContent = formatUncertainty(m.radius_earth, 3, ' R\u2295') || 'NOMINAL';
-      document.getElementById('tel-radius-earth').textContent = `${r.toFixed(2)}\u00d7 R\u2295`;
-      document.getElementById('tel-radius-bounds').textContent = `${rLo.toFixed(2)}\u2013${rUp.toFixed(2)} R\u2295`;
-      document.getElementById('tel-radius-km').textContent = `${Math.round(r * IAU.R_EARTH_KM).toLocaleString()} km`;
-
+      const r = m.radius_earth ? m.radius_earth.value : null;
       const rToSvgR = (val) => Math.max(4, Math.min(64, (Math.log10(Math.max(0.25, val) + 1) / Math.log10(IAU.R_JUP_REARTH + 1)) * 62));
-      const svgR = rToSvgR(r);
-      const svgROuter = rToSvgR(rUp);
-      const svgRInner = rToSvgR(rLo);
-      document.getElementById('svg-radius-fill').setAttribute('r', svgR.toFixed(1));
-      document.getElementById('svg-radius-err-outer').setAttribute('r', svgROuter.toFixed(1));
-      document.getElementById('svg-radius-err-inner').setAttribute('r', svgRInner.toFixed(1));
       const bandEl = document.getElementById('svg-radius-err-band');
-      bandEl.setAttribute('r', ((svgROuter + svgRInner) * 0.5).toFixed(1));
-      bandEl.setAttribute('stroke-width', Math.max(1.5, svgROuter - svgRInner).toFixed(1));
+
+      if (r !== null) {
+        const rUp = r + Math.abs(m.radius_earth.err_upper || 0);
+        const rLo = Math.max(0.05, r - Math.abs(m.radius_earth.err_lower || 0));
+        document.getElementById('tel-radius-val').textContent = `${r.toFixed(2)} R\u2295`;
+        document.getElementById('tel-radius-err').textContent = formatUncertainty(m.radius_earth, 3, ' R\u2295') || 'NOMINAL';
+        document.getElementById('tel-radius-earth').textContent = `${r.toFixed(2)}\u00d7 R\u2295`;
+        document.getElementById('tel-radius-bounds').textContent = `${rLo.toFixed(2)}\u2013${rUp.toFixed(2)} R\u2295`;
+        document.getElementById('tel-radius-km').textContent = `${Math.round(r * IAU.R_EARTH_KM).toLocaleString()} km`;
+
+        const svgR = rToSvgR(r);
+        const svgROuter = rToSvgR(rUp);
+        const svgRInner = rToSvgR(rLo);
+        document.getElementById('svg-radius-fill').setAttribute('r', svgR.toFixed(1));
+        document.getElementById('svg-radius-err-outer').setAttribute('r', svgROuter.toFixed(1));
+        document.getElementById('svg-radius-err-inner').setAttribute('r', svgRInner.toFixed(1));
+        bandEl.setAttribute('r', ((svgROuter + svgRInner) * 0.5).toFixed(1));
+        bandEl.setAttribute('stroke-width', Math.max(1.5, svgROuter - svgRInner).toFixed(1));
+      } else {
+        document.getElementById('tel-radius-val').textContent = 'N/A';
+        document.getElementById('tel-radius-err').textContent = 'UNMEASURED';
+        document.getElementById('tel-radius-earth').textContent = 'N/A';
+        document.getElementById('tel-radius-bounds').textContent = 'N/A';
+        document.getElementById('tel-radius-km').textContent = 'N/A';
+        document.getElementById('svg-radius-fill').setAttribute('r', '4');
+        document.getElementById('svg-radius-err-outer').setAttribute('r', '4');
+        document.getElementById('svg-radius-err-inner').setAttribute('r', '4');
+        bandEl.setAttribute('r', '4');
+        bandEl.setAttribute('stroke-width', '0');
+      }
 
       // Module 02: Temperature & Insolation
-      const tErr = Math.abs(m.eq_temp_k.err_upper || 0);
-      const tUp = tVal + tErr;
-      const tLo = Math.max(40, tVal - Math.abs(m.eq_temp_k.err_lower || tErr));
-      document.getElementById('tel-temp-main').textContent = formatTemp(tVal);
-      document.getElementById('tel-temp-sub').textContent = astro.eq_temp_derived
-        ? `DERIVED (A_B=0) // ${p.visual.thermal_regime.toUpperCase()}`
-        : `${formatUncertainty(m.eq_temp_k, 0, ' K')} // ${p.visual.thermal_regime.toUpperCase()}`.trim();
-      document.getElementById('tel-temp-pill').textContent = `${formatTemp(tVal)}${tErr ? ` \u00b1${tErr}` : ''}`;
-
-      const tempToPct = (tk) => Math.max(4, Math.min(96, ((Math.log10(Math.max(50, tk)) - Math.log10(50)) / (Math.log10(4200) - Math.log10(50))) * 100));
-      const pct = tempToPct(tVal);
-      const pctLo = tempToPct(tLo);
-      const pctUp = tempToPct(tUp);
-      document.getElementById('tel-temp-marker').style.left = `${pct.toFixed(1)}%`;
-
       const bracketEl = document.getElementById('tel-temp-err-bracket');
-      if (tErr > 0) {
-        bracketEl.classList.remove('hidden');
-        bracketEl.style.left = `${pctLo.toFixed(1)}%`;
-        bracketEl.style.width = `${Math.max(1.8, pctUp - pctLo).toFixed(1)}%`;
+      if (tVal !== null) {
+        const tErr = Math.abs(m.eq_temp_k.err_upper || 0);
+        const tUp = tVal + tErr;
+        const tLo = Math.max(40, tVal - Math.abs(m.eq_temp_k.err_lower || tErr));
+        document.getElementById('tel-temp-main').textContent = formatTemp(tVal);
+        document.getElementById('tel-temp-sub').textContent = astro.eq_temp_derived
+          ? `DERIVED (A_B=0) // ${p.visual.thermal_regime.toUpperCase()}`
+          : `${formatUncertainty(m.eq_temp_k, 0, ' K')} // ${p.visual.thermal_regime.toUpperCase()}`.trim();
+        document.getElementById('tel-temp-pill').textContent = `${formatTemp(tVal)}${tErr ? ` \u00b1${tErr}` : ''}`;
+
+        const tempToPct = (tk) => Math.max(4, Math.min(96, ((Math.log10(Math.max(50, tk)) - Math.log10(50)) / (Math.log10(4200) - Math.log10(50))) * 100));
+        const pct = tempToPct(tVal);
+        const pctLo = tempToPct(tLo);
+        const pctUp = tempToPct(tUp);
+        document.getElementById('tel-temp-marker').style.left = `${pct.toFixed(1)}%`;
+
+        if (tErr > 0) {
+          bracketEl.classList.remove('hidden');
+          bracketEl.style.left = `${pctLo.toFixed(1)}%`;
+          bracketEl.style.width = `${Math.max(1.8, pctUp - pctLo).toFixed(1)}%`;
+        } else {
+          bracketEl.classList.add('hidden');
+        }
       } else {
+        document.getElementById('tel-temp-main').textContent = 'N/A';
+        document.getElementById('tel-temp-sub').textContent = `UNMEASURED // ${p.visual.thermal_regime.toUpperCase()}`;
+        document.getElementById('tel-temp-pill').textContent = 'N/A';
+        document.getElementById('tel-temp-marker').style.left = '50%';
         bracketEl.classList.add('hidden');
       }
 
-      document.getElementById('tel-insolation').textContent = m.insolation_earth
+      document.getElementById('tel-insolation').textContent = m.insolation_earth && m.insolation_earth.value !== null
         ? `${m.insolation_earth.value.toLocaleString()} S\u2295${astro.insolation_derived ? ' [DERIVED]' : ''}`
         : 'NULL // UNMEASURED';
 
       // Module 03: Orbit & Mass
-      const per = m.orbital_period_days.value;
-      document.getElementById('tel-period').textContent = per < 10 ? `${per.toFixed(3)} d` : `${per.toFixed(1)} d`;
-      document.getElementById('tel-sma').textContent = `${m.semi_major_axis_au.value} AU`;
+      const per = m.orbital_period_days ? m.orbital_period_days.value : null;
+      document.getElementById('tel-period').textContent = per !== null
+        ? (per < 10 ? `${per.toFixed(3)} d` : `${per.toFixed(1)} d`)
+        : 'N/A';
+      const smaVal = m.semi_major_axis_au ? m.semi_major_axis_au.value : null;
+      document.getElementById('tel-sma').textContent = smaVal !== null ? `${smaVal} AU` : 'N/A';
       const ecc = m.eccentricity ? m.eccentricity.value : 0;
       document.getElementById('tel-ecc').textContent = ecc.toFixed(3);
 
@@ -2253,7 +2299,7 @@
         const mLo = Math.max(0.01, mv - Math.abs(m.mass_earth.err_lower || 0));
         const valFmt = mv >= 100 ? Math.round(mv).toLocaleString() : mv.toFixed(2);
         const errFmt = formatUncertainty(m.mass_earth, mv >= 100 ? 0 : 2, ' M\u2295');
-        document.getElementById('tel-mass').textContent = `${limitPrefix}${valFmt} ${errFmt}`;
+        document.getElementById('tel-mass').textContent = `${limitPrefix}${valFmt} M\u2295 ${errFmt}`.trim();
         document.getElementById('tel-mass').className = 'text-amber-300 font-semibold text-[10px]';
 
         if (astro.is_lower_limit) {
@@ -2290,9 +2336,9 @@
       const starHex = kelvinToHex(star.teff_k);
       document.getElementById('tel-star-dot').style.background = starHex;
       document.getElementById('tel-star-spec').textContent = star.spectral_type;
-      document.getElementById('tel-star-teff').textContent = `${Math.round(star.teff_k).toLocaleString()} K`;
-      document.getElementById('tel-star-rad').textContent = `${star.radius_solar.toFixed(2)} R\u2609`;
-      document.getElementById('tel-star-mass').textContent = `${star.mass_solar.toFixed(2)} M\u2609`;
+      document.getElementById('tel-star-teff').textContent = star.teff_k !== null ? `${Math.round(star.teff_k).toLocaleString()} K` : 'N/A';
+      document.getElementById('tel-star-rad').textContent = star.radius_solar !== null ? `${star.radius_solar.toFixed(2)} R\u2609` : 'N/A';
+      document.getElementById('tel-star-mass').textContent = star.mass_solar !== null ? `${star.mass_solar.toFixed(2)} M\u2609` : 'N/A';
 
       const profileRows = buildCharacteristicProfile(p);
       document.getElementById('characteristic-profile-box').innerHTML = profileRows.map((row) => `
@@ -2315,7 +2361,7 @@
         ? `${limitPrefix}${astro.escape_vel_kms.toFixed(2)} km/s`
         : 'N/A';
       const rocheStr = astro.roche_fluid_au !== null
-        ? `${astro.roche_fluid_au.toFixed(4)} AU (${(astro.roche_ratio * 100).toFixed(1)}% a)`
+        ? `${astro.roche_fluid_au.toFixed(4)} AU (${astro.roche_ratio !== null ? `${(astro.roche_ratio * 100).toFixed(1)}% a` : 'N/A'})`
         : 'N/A';
 
       document.getElementById('derived-physics-box').innerHTML = `
@@ -2455,10 +2501,10 @@
         }
 
         for (const fr of fieldRules) {
-          if ((fr.field === 'star' || fr.field === 'host') && !p.hostname.toLowerCase().includes(fr.needle)) return false;
-          if (fr.field === 'method' && !p.discovery.method.toLowerCase().includes(fr.needle)) return false;
-          if (fr.field === 'spec' && !p.measured.host_star.spectral_type.toLowerCase().includes(fr.needle)) return false;
-          if ((fr.field === 'fac' || fr.field === 'facility') && !p.discovery.facility.toLowerCase().includes(fr.needle)) return false;
+          if ((fr.field === 'star' || fr.field === 'host') && !(p.hostname || '').toLowerCase().includes(fr.needle)) return false;
+          if (fr.field === 'method' && !(p.discovery.method || '').toLowerCase().includes(fr.needle)) return false;
+          if (fr.field === 'spec' && !(p.measured.host_star.spectral_type || '').toLowerCase().includes(fr.needle)) return false;
+          if ((fr.field === 'fac' || fr.field === 'facility') && !(p.discovery.facility || '').toLowerCase().includes(fr.needle)) return false;
         }
 
         if (textTerms.length > 0) {
@@ -2473,16 +2519,16 @@
 
       filtered.sort((a, b) => {
         if (sortBy === 'radius_desc') {
-          return (b.measured.radius_earth.value || 0) - (a.measured.radius_earth.value || 0);
+          return (safeNumber(b.measured.radius_earth?.value, -1)) - (safeNumber(a.measured.radius_earth?.value, -1));
         }
         if (sortBy === 'radius_asc') {
-          return (a.measured.radius_earth.value || 0) - (b.measured.radius_earth.value || 0);
+          return (safeNumber(a.measured.radius_earth?.value, 1e9)) - (safeNumber(b.measured.radius_earth?.value, 1e9));
         }
         if (sortBy === 'temp_desc') {
-          return (b.measured.eq_temp_k.value || 0) - (a.measured.eq_temp_k.value || 0);
+          return (safeNumber(b.measured.eq_temp_k?.value, -1)) - (safeNumber(a.measured.eq_temp_k?.value, -1));
         }
         if (sortBy === 'temp_asc') {
-          return (a.measured.eq_temp_k.value || 0) - (b.measured.eq_temp_k.value || 0);
+          return (safeNumber(a.measured.eq_temp_k?.value, 1e9)) - (safeNumber(b.measured.eq_temp_k?.value, 1e9));
         }
         if (sortBy === 'dist_asc') {
           const da = a.measured.host_star.distance_pc > 0 ? a.measured.host_star.distance_pc : 999999;
@@ -2530,6 +2576,8 @@
 
       listEl.innerHTML = visibleSlice.map((p) => {
         const isSelected = currentPlanet && p.id === currentPlanet.id;
+        const rVal = p.measured.radius_earth ? p.measured.radius_earth.value : null;
+        const tVal = p.measured.eq_temp_k ? p.measured.eq_temp_k.value : null;
         return `
           <button type="button" onclick="selectPlanetById('${p.id.replace(/'/g, "\\'")}')"
             class="w-full text-left px-2.5 py-2 rounded-lg border transition-all flex items-center justify-between gap-2 ${
@@ -2542,8 +2590,8 @@
               <div class="font-mono text-[10px] text-slate-400 truncate">${p.hostname} &bull; ${p.visual.planet_class}</div>
             </div>
             <div class="text-right font-mono text-[10px] shrink-0">
-              <div class="text-sky-300 font-semibold">${p.measured.radius_earth.value.toFixed(2)} R&#8853;</div>
-              <div class="text-amber-300/90">${formatTemp(p.measured.eq_temp_k.value)}</div>
+              <div class="text-sky-300 font-semibold">${rVal !== null ? `${rVal.toFixed(2)} R\u2295` : 'R: N/A'}</div>
+              <div class="text-amber-300/90">${formatTemp(tVal)}</div>
             </div>
           </button>
         `;
@@ -2700,7 +2748,7 @@
         'Ultra-Hot': '#f43f5e'
       };
 
-      const plotSlice = EXOPLANETS.slice(0, 600);
+      const plotSlice = EXOPLANETS.filter((p) => p.measured.radius_earth?.value && p.measured.eq_temp_k?.value).slice(0, 600);
       const padL = 62, padR = 24, padT = 22, padB = 38;
       const plotW = 960 - padL - padR;
       const plotH = 310 - padT - padB;
@@ -2716,7 +2764,7 @@
         return padT + plotH - frac * plotH;
       };
 
-      let gridSvg = `
+      const gridSvg = `
         <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="rgba(2,6,23,0.55)" stroke="#1e293b" />
         <text x="${padL + plotW / 2}" y="302" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">EQUILIBRIUM TEMPERATURE (LOG K)</text>
         <text x="16" y="${padT + plotH / 2}" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="JetBrains Mono" transform="rotate(-90 16 ${padT + plotH / 2})">RADIUS (LOG R&#8853;)</text>
@@ -2735,6 +2783,8 @@
       const cardSlice = EXOPLANETS.slice(0, 48);
       cardsEl.innerHTML = cardSlice.map((p) => {
         const isSel = currentPlanet && p.id === currentPlanet.id;
+        const rVal = p.measured.radius_earth ? p.measured.radius_earth.value : null;
+        const tVal = p.measured.eq_temp_k ? p.measured.eq_temp_k.value : null;
         return `
           <button type="button" onclick="selectPlanetById('${p.id.replace(/'/g, "\\'")}'); switchMainMode('scanner');"
             class="text-left p-3 rounded-xl border transition-all ${
@@ -2742,9 +2792,9 @@
             }">
             <div class="flex items-center justify-between gap-2">
               <span class="font-mono text-xs font-bold text-white truncate">${p.pl_name}</span>
-              <span class="font-mono text-[10px] text-sky-300">${p.measured.radius_earth.value.toFixed(2)} R&#8853;</span>
+              <span class="font-mono text-[10px] text-sky-300">${rVal !== null ? `${rVal.toFixed(2)} R\u2295` : 'N/A'}</span>
             </div>
-            <div class="font-mono text-[10px] text-slate-400 mt-1">${p.hostname} &bull; ${formatTemp(p.measured.eq_temp_k.value)}</div>
+            <div class="font-mono text-[10px] text-slate-400 mt-1">${p.hostname} &bull; ${formatTemp(tVal)}</div>
           </button>
         `;
       }).join('');

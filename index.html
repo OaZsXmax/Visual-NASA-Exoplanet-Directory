@@ -468,7 +468,7 @@
       </div>
     </div>
 
-    <!-- RIGHT COLUMN: ASTROPHYSICAL TELEMETRY MODULES -->
+    <!-- RIGHT COLUMN: ASTROPHYSICAL TELEMETRY & CHARACTERISTIC PROFILE -->
     <aside class="hud-panel-right w-full lg:w-[375px] xl:w-[405px] flex flex-col gap-3 pointer-events-auto lg:h-full lg:overflow-y-auto pl-0 lg:pl-1">
 
       <!-- MODULE 01: RADIUS & SCALE -->
@@ -602,12 +602,12 @@
         </div>
       </div>
 
-      <!-- MODULE 04: HOST STAR & DERIVED ASTROPHYSICS -->
+      <!-- MODULE 04: CHARACTERISTIC PROFILE, HOST STAR & DERIVED PHYSICS -->
       <div class="hud-glass rounded-xl p-3.5 space-y-2.5">
         <div class="flex items-center justify-between">
           <div>
             <span class="text-[9px] font-mono text-sky-400 tracking-widest uppercase">TELEMETRY // 04</span>
-            <h2 class="font-display font-bold text-base text-white tracking-wide">HOST STAR &amp; DERIVED PHYSICS</h2>
+            <h2 class="font-display font-bold text-base text-white tracking-wide">CHARACTERISTICS &amp; HOST STAR</h2>
           </div>
           <div class="flex items-center gap-2 bg-[#03050a]/80 px-2.5 py-1 rounded-lg border border-slate-800">
             <span id="tel-star-dot" class="w-3 h-3 rounded-full" style="background:#ff9e6d;"></span>
@@ -629,6 +629,9 @@
             <div id="tel-star-mass" class="text-slate-200 font-semibold">0.54 M&#9737;</div>
           </div>
         </div>
+
+        <!-- Structured Parameter-Driven Characteristics Matrix -->
+        <div id="characteristic-profile-box" class="bg-[#03050a]/80 border border-slate-800 rounded-lg p-2.5 space-y-2 text-[10px] font-mono"></div>
 
         <div id="derived-physics-box" class="bg-[#03050a]/80 border border-slate-800 rounded-lg p-2.5 space-y-1.5 text-[10px] font-mono"></div>
 
@@ -885,6 +888,29 @@
       };
     }
 
+    function normalizePlanetClassName(rawClass, radiusEarth = null) {
+      const c = String(rawClass || '').trim().toLowerCase();
+      if (c === 'terrestrial' || c === 'rocky' || c === 'rocky planet' || c === 'earth-sized') {
+        return 'Terrestrial';
+      }
+      if (c === 'super-earth' || c === 'super earth' || c === 'superearth') {
+        return 'Super-Earth';
+      }
+      if (c === 'sub-neptune' || c === 'sub neptune' || c === 'subneptune' || c === 'mini-neptune') {
+        return 'Sub-Neptune';
+      }
+      if (c === 'gas giant' || c === 'giant' || c === 'jovian' || c === 'hot jupiter') {
+        return 'Gas Giant';
+      }
+      if (radiusEarth !== null && Number.isFinite(radiusEarth)) {
+        if (radiusEarth < 1.25) return 'Terrestrial';
+        if (radiusEarth < 2.0) return 'Super-Earth';
+        if (radiusEarth < 4.0) return 'Sub-Neptune';
+        return 'Gas Giant';
+      }
+      return 'Terrestrial';
+    }
+
     function kelvinToHex(teff) {
       const t = safeNumber(teff, 5772);
       if (t <= 0) return '#FFF4E8';
@@ -993,6 +1019,83 @@
       };
     }
 
+    function buildCharacteristicProfile(planet) {
+      const m = planet.measured;
+      const astro = planet.derived || computeAstrophysics(m, planet);
+      const r = m.radius_earth?.value ?? null;
+      const t = m.eq_temp_k?.value ?? null;
+      const ecc = m.eccentricity?.value ?? 0;
+      const dens = astro.density_gcm3;
+      const grav = astro.surface_gravity_g;
+      const insol = m.insolation_earth?.value ?? null;
+      const hasMass = m.mass_earth && m.mass_earth.value !== null;
+
+      // 1. Bulk Structure & Gravity Regime
+      let structureLabel = 'Unconstrained Bulk';
+      let structureSource = 'DERIVED';
+      if (dens !== null) {
+        structureSource = astro.density_derived ? 'DERIVED (M, R)' : 'MEASURED';
+        if (dens >= 6.5) structureLabel = `High-Density Iron/Silicate (${dens.toFixed(2)} g/cm\u00b3)`;
+        else if (dens >= 3.8) structureLabel = `Silicate-Rich Terrestrial (${dens.toFixed(2)} g/cm\u00b3)`;
+        else if (dens >= 1.6) structureLabel = `Volatile / Ice-Enriched (${dens.toFixed(2)} g/cm\u00b3)`;
+        else structureLabel = `Low-Density H/He Envelope (${dens.toFixed(2)} g/cm\u00b3)`;
+      } else if (r !== null) {
+        structureSource = 'FROM RADIUS';
+        if (r < 1.25) structureLabel = 'Small Rocky Radius (< 1.25 R\u2295)';
+        else if (r < 2.0) structureLabel = 'Super-Earth Radius Regime';
+        else if (r < 4.0) structureLabel = 'Sub-Neptune Envelope Regime';
+        else structureLabel = 'Jovian / Giant Radius Regime';
+      }
+
+      const gravityLabel = grav !== null
+        ? `${grav.toFixed(2)} g\u2295 (${grav > 1.8 ? 'High Surface Gravity' : grav < 0.7 ? 'Low Surface Gravity' : 'Near-Earth Gravity'})`
+        : (hasMass ? 'Computed' : 'Mass Unmeasured');
+
+      // 2. Thermal & Irradiation Regime
+      let thermalProfile = `${planet.visual.thermal_regime} (${t !== null ? `${Math.round(t)} K` : 'N/A'})`;
+      if (insol !== null) {
+        const fluxTag = insol > 200 ? 'Extreme Flux' : insol > 5 ? 'Elevated Flux' : insol < 0.25 ? 'Faint Flux' : 'Moderate Flux';
+        thermalProfile += ` \u2022 ${insol.toLocaleString()} S\u2295 (${fluxTag})`;
+      }
+
+      // 3. Orbital Dynamics & Tidal/Roche Margin
+      let orbitProfile = ecc > 0.35
+        ? `Eccentric Ellipse (e = ${ecc.toFixed(3)})`
+        : ecc > 0.08
+          ? `Moderately Eccentric (e = ${ecc.toFixed(3)})`
+          : `Near-Circular Orbit (e = ${ecc.toFixed(3)})`;
+      if (astro.roche_ratio !== null) {
+        orbitProfile += ` \u2022 Roche ${(astro.roche_ratio * 100).toFixed(1)}%`;
+      }
+
+      return [
+        {
+          label: 'BULK COMPOSITION',
+          tag: structureSource,
+          tagColor: structureSource === 'MEASURED' ? 'text-emerald-300' : 'text-sky-300',
+          value: structureLabel
+        },
+        {
+          label: 'SURFACE GRAVITY',
+          tag: hasMass ? (astro.is_lower_limit ? 'Msini' : 'DERIVED') : 'NO MASS',
+          tagColor: hasMass ? 'text-amber-300' : 'text-slate-500',
+          value: gravityLabel
+        },
+        {
+          label: 'RADIATIVE STATE',
+          tag: astro.eq_temp_derived ? 'DERIVED' : 'MEASURED',
+          tagColor: astro.eq_temp_derived ? 'text-amber-300' : 'text-emerald-300',
+          value: thermalProfile
+        },
+        {
+          label: 'ORBITAL & ROCHE',
+          tag: 'KEPLERIAN',
+          tagColor: 'text-sky-300',
+          value: orbitProfile
+        }
+      ];
+    }
+
     function solveKeplerEquation(M, e) {
       const ecc = Math.max(0, Math.min(0.95, e || 0));
       let E = ecc > 0.8 ? Math.PI : M;
@@ -1032,28 +1135,21 @@
     }
 
     function deriveVisual(rVal, tVal, teff, rawVis = {}, context = {}) {
-      let planetClass = rawVis.planet_class || 'Terrestrial';
-      let shaderPreset = rawVis.shader_preset || 'rocky_temperate';
+      const planetClass = normalizePlanetClassName(rawVis.planet_class, rVal);
+      let shaderPreset = rawVis.shader_preset || null;
       let renderScale = safeNumber(rawVis.render_scale, null);
 
       const tempK = safeNumber(tVal, 288);
       const starK = safeNumber(teff, 5772);
       const insolS = safeNumber(context.insolation, null);
       const densRho = safeNumber(context.density, null);
-      const eccVal = safeNumber(context.eccentricity, 0);
 
-      if (!rawVis.planet_class && rVal !== null) {
-        if (rVal < 1.25) {
-          planetClass = 'Terrestrial';
+      if (!shaderPreset) {
+        if (planetClass === 'Terrestrial' || planetClass === 'Super-Earth') {
           shaderPreset = tempK >= 1350 ? 'lava_world' : 'rocky_temperate';
-        } else if (rVal < 2.0) {
-          planetClass = 'Super-Earth';
-          shaderPreset = tempK >= 1350 ? 'lava_world' : 'rocky_temperate';
-        } else if (rVal < 4.0) {
-          planetClass = 'Sub-Neptune';
+        } else if (planetClass === 'Sub-Neptune') {
           shaderPreset = 'sub_neptune_haze';
         } else {
-          planetClass = 'Gas Giant';
           shaderPreset = tempK >= 1450 ? 'gas_giant_ultrahot' : 'gas_giant_banded';
         }
       }
@@ -1061,10 +1157,10 @@
       if (renderScale === null) {
         const rv = Math.max(0.2, rVal || 1.0);
         renderScale = rv < 1.25
-          ? Math.max(0.5, Math.min(2.0, 0.55 + rv * 0.45))
+          ? Math.max(0.55, Math.min(1.6, 0.6 + rv * 0.35))
           : rv < 4.0
-            ? Math.max(0.85, Math.min(2.8, 0.75 + rv * 0.3))
-            : Math.max(1.3, Math.min(3.8, 1.15 + Math.log10(rv + 1) * 1.55));
+            ? Math.max(0.85, Math.min(2.2, 0.8 + rv * 0.25))
+            : Math.max(1.2, Math.min(2.9, 1.15 + Math.log10(rv + 1) * 1.15));
       }
 
       let thermalRegime = rawVis.thermal_regime || 'Temperate';
@@ -1147,11 +1243,10 @@
       }
 
       if (glow === null) {
-        const eccBoost = Math.min(0.14, eccVal * 0.28);
         const baseGlow = planetClass === 'Gas Giant' || planetClass === 'Sub-Neptune'
-          ? 0.68 + Math.min(0.27, tempK / 5500)
-          : 0.36 + Math.min(0.48, tempK / 4200);
-        glow = Math.max(0.30, Math.min(0.96, baseGlow + eccBoost));
+          ? 0.65 + Math.min(0.25, tempK / 5500)
+          : 0.32 + Math.min(0.45, tempK / 4200);
+        glow = Math.max(0.28, Math.min(0.92, baseGlow));
       }
 
       const atmoHex = rawVis.atmosphere_hex || (
@@ -1235,8 +1330,7 @@
         derived: astro,
         visual: deriveVisual(rObj.value, astro.eq_temp.value, teff, item.visual, {
           insolation: astro.insolation ? astro.insolation.value : null,
-          density: astro.density_gcm3,
-          eccentricity: eccObj.value
+          density: astro.density_gcm3
         })
       };
     }
@@ -1332,9 +1426,9 @@
     let camElevation = 0.18;
     let targetCamAzimuth = 0.35;
     let targetCamElevation = 0.18;
-    let targetCamZ = 3.55;
+    let targetCamZ = 5.4;
     let targetCamY = 0.08;
-    let maxCamZoom = 22.0;
+    let maxCamZoom = 24.0;
     let targetLookAtX = 0;
     let currentLookAtX = 0;
     let ghostRightEdgeX = 0;
@@ -1344,7 +1438,16 @@
 
     const PLANET_GROUP_Y = 0.12;
     const CAMERA_LOOK_Y = 0.06;
+    const CAMERA_FOV_DEG = 42;
     const starPosVec = new THREE.Vector3(6.5, 2.2, 4.8);
+
+    function computeFramingDistance(renderScale) {
+      const rScale = Math.max(0.4, safeNumber(renderScale, 1.0));
+      const fovRad = (CAMERA_FOV_DEG * Math.PI) / 180;
+      // Fit the full planet sphere comfortably (~38% of viewport height) with generous breathing room
+      const distForSphere = (rScale * 1.15) / (Math.tan(fovRad * 0.5) * 0.42);
+      return Math.max(4.8, Math.min(18.0, distForSphere));
+    }
 
     const planetVertexShader = `
       varying vec3 vNormalWorld;
@@ -1363,9 +1466,6 @@
     const planetFragmentShader = `
       uniform float uTime;
       uniform float uSeed;
-      uniform float uBandFreq;
-      uniform float uRoughness;
-      uniform float uEccentricity;
       uniform vec3 uColorA;
       uniform vec3 uColorB;
       uniform vec3 uColorC;
@@ -1404,7 +1504,7 @@
         float amp = 0.5;
         for (int i = 0; i < 5; i++) {
           val += amp * noise3D(p);
-          p = p * 2.06 + vec3(0.17, -0.23, 0.19);
+          p = p * 2.04 + vec3(0.19, -0.21, 0.17);
           amp *= 0.5;
         }
         return val;
@@ -1416,56 +1516,32 @@
         vec3 l = normalize(uStarDir);
         vec3 p = normalize(vPositionLocal) + vec3(uSeed * 1.73, -uSeed * 0.91, uSeed * 2.17);
 
-        float h = 0.5;
-        float contrastBoost = 1.0;
+        float n1 = fbm(p * 2.8 + vec3(uTime * 0.012, 0.0, -uTime * 0.008));
+        float n2 = fbm(p * 6.2 + vec3(n1 * 1.4, -uTime * 0.015, 0.0));
+        float h = mix(n1, n2, 0.45);
 
         if (uPreset == 2 || uPreset == 3) {
-          // Gas Giants: distinct zonal bands, jet turbulence & storm eddies
-          float turb = fbm(p * 5.2 + vec3(uTime * 0.025, 0.0, 0.0)) * (1.2 + uEccentricity * 1.8);
-          float lat = p.y * uBandFreq + turb;
-          float zoneWave = 0.5 + 0.5 * sin(lat * 3.14159265);
-          float subBelt = 0.5 + 0.5 * cos(lat * 6.2831853 + turb * 1.4);
-          float eddies = fbm(p * 9.5 - vec3(uTime * 0.04, 0.0, 0.0));
-          h = clamp(zoneWave * 0.56 + subBelt * 0.24 + eddies * 0.20, 0.0, 1.0);
-          contrastBoost = uPreset == 3 ? 1.25 : 1.15;
+          float warp = fbm(p * 4.2 + vec3(uTime * 0.02, 0.0, 0.0)) * 1.35;
+          float bands = 0.5 + 0.5 * sin((p.y * 7.2 + warp) * 3.14159265);
+          h = mix(n2, bands, 0.55);
         } else if (uPreset == 4) {
-          // Sub-Neptunes: billowing volatile cloud decks & atmospheric wave bands
-          float swell = fbm(p * 3.1 + vec3(uTime * 0.018));
-          float wisps = fbm(p * 7.8 + vec3(swell * 2.4, -uTime * 0.022, 0.0));
-          float bandHint = 0.5 + 0.5 * sin(p.y * (uBandFreq * 0.55) + wisps * 2.2);
-          h = clamp(swell * 0.45 + wisps * 0.35 + bandHint * 0.20, 0.0, 1.0);
-          contrastBoost = 1.05;
-        } else if (uPreset == 1) {
-          // Hot / Lava Rocky Worlds: cracked dark crust with bright thermal fissures
-          float nCrust = fbm(p * (3.4 + uRoughness * 2.2) + vec3(uTime * 0.012));
-          float fissure = 1.0 - smoothstep(0.0, 0.14, abs(fbm(p * (6.8 + uRoughness * 3.5)) - 0.5));
-          h = clamp(nCrust * 0.55 + fissure * 0.55, 0.0, 1.0);
-          contrastBoost = 1.28;
-        } else {
-          // Rocky / Terrestrial / Super-Earth: high-relief basins, ridges & crater-like depressions
-          float nBase = fbm(p * (3.2 + uRoughness * 2.4) + vec3(0.0, 0.0, uTime * 0.01));
-          float nRidge = 1.0 - abs(noise3D(p * (6.5 + uRoughness * 4.2)) * 2.0 - 1.0);
-          float nMicro = fbm(p * (13.0 + uRoughness * 6.0));
-          h = clamp(nBase * 0.52 + pow(nRidge, 1.6) * (0.28 + uRoughness * 0.15) + nMicro * 0.15, 0.0, 1.0);
-          contrastBoost = 1.22;
+          float haze = fbm(p * 2.2 + vec3(n1 * 1.8, uTime * 0.01, 0.0));
+          h = mix(haze, n2, 0.35);
         }
 
-        float hShaped = clamp((h - 0.5) * contrastBoost + 0.5, 0.0, 1.0);
-        vec3 col12 = mix(uColorA, uColorB, smoothstep(0.16, 0.44, hShaped));
-        vec3 col23 = mix(col12, uColorC, smoothstep(0.42, 0.68, hShaped));
-        vec3 albedo = mix(col23, uColorD, smoothstep(0.66, 0.90, hShaped));
+        vec3 col12 = mix(uColorA, uColorB, smoothstep(0.22, 0.48, h));
+        vec3 col23 = mix(col12, uColorC, smoothstep(0.45, 0.72, h));
+        vec3 albedo = mix(col23, uColorD, smoothstep(0.70, 0.92, h));
 
         float ndotl = dot(n, l);
-        float diffuse = smoothstep(-0.22, 0.88, ndotl);
-        float nightSide = smoothstep(0.18, -0.5, ndotl);
-        float heatMask = uPreset == 1 ? smoothstep(0.45, 0.88, hShaped) : smoothstep(0.62, 0.94, hShaped);
-        vec3 thermalGlow = mix(uColorC, uColorD, 0.55) * nightSide * uThermalHeat * (0.25 + 0.85 * heatMask);
+        float diffuse = smoothstep(-0.25, 0.85, ndotl);
+        float nightSide = smoothstep(0.15, -0.55, ndotl);
+        vec3 thermalGlow = mix(uColorC, uColorD, 0.5) * nightSide * uThermalHeat * smoothstep(0.55, 0.92, h);
 
-        float fresnel = pow(1.0 - max(dot(n, v), 0.0), 2.9);
-        float limbBoost = (uPreset == 2 || uPreset == 3 || uPreset == 4) ? 1.25 : 0.85;
-        vec3 rim = uAtmoColor * fresnel * uAtmoIntensity * limbBoost * (0.35 + 0.75 * max(ndotl, 0.18));
+        float fresnel = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+        vec3 rim = uAtmoColor * fresnel * uAtmoIntensity * (0.4 + 0.6 * max(ndotl, 0.15));
 
-        vec3 finalColor = albedo * (0.12 + 1.02 * diffuse) + thermalGlow + rim;
+        vec3 finalColor = albedo * (0.14 + 0.96 * diffuse) + thermalGlow + rim;
         gl_FragColor = vec4(finalColor, 1.0);
       }
     `;
@@ -1489,8 +1565,8 @@
       void main() {
         vec3 n = normalize(vNormalWorld);
         vec3 v = normalize(vViewDir);
-        float rim = pow(clamp(1.0 - abs(dot(n, v)), 0.0, 1.0), 3.3);
-        gl_FragColor = vec4(uAtmoColor, rim * uIntensity * 0.72);
+        float rim = pow(clamp(1.0 - abs(dot(n, v)), 0.0, 1.0), 3.2);
+        gl_FragColor = vec4(uAtmoColor, rim * uIntensity * 0.68);
       }
     `;
 
@@ -1519,7 +1595,8 @@
 
         const w = container.clientWidth || window.innerWidth;
         const h = container.clientHeight || window.innerHeight;
-        camera = new THREE.PerspectiveCamera(42, w / Math.max(1, h), 0.1, 260);
+        targetCamZ = computeFramingDistance(currentPlanet ? currentPlanet.visual.render_scale : 1.0);
+        camera = new THREE.PerspectiveCamera(CAMERA_FOV_DEG, w / Math.max(1, h), 0.1, 260);
         updateCameraFromSpherical(true);
 
         renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -1565,9 +1642,6 @@
           uniforms: {
             uTime: { value: 0 },
             uSeed: { value: 1.0 },
-            uBandFreq: { value: 7.5 },
-            uRoughness: { value: 0.5 },
-            uEccentricity: { value: 0.04 },
             uColorA: { value: new THREE.Color(initVis.palette[0]) },
             uColorB: { value: new THREE.Color(initVis.palette[1]) },
             uColorC: { value: new THREE.Color(initVis.palette[2]) },
@@ -1736,7 +1810,7 @@
           const dist = getTouchDistance(e.touches);
           if (dist && lastPinchDist) {
             const delta = (lastPinchDist - dist) * 0.015;
-            targetCamZ = Math.max(1.65, Math.min(maxCamZoom, targetCamZ + delta));
+            targetCamZ = Math.max(2.2, Math.min(maxCamZoom, targetCamZ + delta));
           }
           lastPinchDist = dist;
         } else if (e.touches.length === 1 && isPointerDown) {
@@ -1756,7 +1830,7 @@
       container.addEventListener('wheel', (e) => {
         if (mainMode !== 'scanner') return;
         e.preventDefault();
-        targetCamZ = Math.max(1.65, Math.min(maxCamZoom, targetCamZ + e.deltaY * 0.003));
+        targetCamZ = Math.max(2.2, Math.min(maxCamZoom, targetCamZ + e.deltaY * 0.003));
       }, { passive: false });
     }
 
@@ -1790,7 +1864,7 @@
       } else {
         targetLookAtX = 0;
         const rScale = currentPlanet ? safeNumber(currentPlanet.visual.render_scale, 1.0) : 1.0;
-        targetCamZ = Math.max(3.55, rScale * 2.35);
+        targetCamZ = computeFramingDistance(rScale);
       }
       updateCameraFromSpherical(false);
     }
@@ -1811,21 +1885,9 @@
       const vis = planet.visual;
       const rScale = safeNumber(vis.render_scale, 1.0);
 
-      const presetMap = {
-        rocky_temperate: 0,
-        lava_world: 1,
-        gas_giant_banded: 2,
-        gas_giant_ultrahot: 3,
-        sub_neptune_haze: 4
-      };
-      const presetIdx = presetMap[vis.shader_preset] !== undefined ? presetMap[vis.shader_preset] : 0;
-      const isGiant = presetIdx === 2 || presetIdx === 3;
-      const oblateness = isGiant ? Math.max(0.88, 1.0 - Math.min(0.11, rScale * 0.025)) : 1.0;
-      const atmoThickness = presetIdx === 4 ? 1.11 : (isGiant ? 1.08 : 1.055);
-
-      planetMesh.scale.set(rScale, rScale * oblateness, rScale);
-      atmosphereMesh.scale.set(rScale * atmoThickness, rScale * atmoThickness * oblateness, rScale * atmoThickness);
-      if (latLonGridMesh) latLonGridMesh.scale.set(rScale * 1.012, rScale * 1.012 * oblateness, rScale * 1.012);
+      planetMesh.scale.setScalar(rScale);
+      atmosphereMesh.scale.setScalar(rScale * 1.065);
+      if (latLonGridMesh) latLonGridMesh.scale.setScalar(rScale * 1.012);
 
       const astro = planet.derived || computeAstrophysics(planet.measured, planet);
       if (rocheShellMesh) {
@@ -1835,21 +1897,21 @@
         rocheShellMesh.scale.setScalar(rocheScale);
       }
 
+      const presetMap = {
+        rocky_temperate: 0,
+        lava_world: 1,
+        gas_giant_banded: 2,
+        gas_giant_ultrahot: 3,
+        sub_neptune_haze: 4
+      };
       const tVal = planet.measured.eq_temp_k.value;
-      const thermalHeat = Math.max(0, Math.min(1.2, (tVal - 450) / 1500));
+      const thermalHeat = Math.max(0, Math.min(1.0, (tVal - 500) / 1400));
       const rVal = safeNumber(planet.measured.radius_earth?.value, 1.0);
       const pVal = safeNumber(planet.measured.orbital_period_days?.value, 10.0);
-      const densVal = safeNumber(astro.density_gcm3, 3.0);
-      const eccVal = Math.max(0, Math.min(0.92, planet.measured.eccentricity ? planet.measured.eccentricity.value : 0));
-      const paramSeed = ((rVal * 13.37 + tVal * 0.19 + pVal * 0.71 + densVal * 2.93) % 97.0) + 1.0;
-      const bandFreq = Math.max(5.5, Math.min(16.0, 6.5 + Math.log10(Math.max(0.5, rVal) + 1.0) * 7.5));
-      const roughness = Math.max(0.2, Math.min(0.98, (densVal / 8.5) * 0.7 + (1.0 - Math.min(1.0, rVal / 18.0)) * 0.3));
+      const paramSeed = ((rVal * 13.37 + tVal * 0.19 + pVal * 0.71) % 97.0) + 1.0;
 
       const pUniforms = planetMesh.material.uniforms;
       pUniforms.uSeed.value = paramSeed;
-      pUniforms.uBandFreq.value = bandFreq;
-      pUniforms.uRoughness.value = roughness;
-      pUniforms.uEccentricity.value = eccVal;
       pUniforms.uColorA.value.set(vis.palette[0]);
       pUniforms.uColorB.value.set(vis.palette[1]);
       pUniforms.uColorC.value.set(vis.palette[2]);
@@ -1857,7 +1919,7 @@
       pUniforms.uAtmoColor.value.set(vis.atmosphere_hex);
       pUniforms.uAtmoIntensity.value = vis.atmosphere_intensity;
       pUniforms.uThermalHeat.value = thermalHeat;
-      pUniforms.uPreset.value = presetIdx;
+      pUniforms.uPreset.value = presetMap[vis.shader_preset] !== undefined ? presetMap[vis.shader_preset] : 0;
 
       const aUniforms = atmosphereMesh.material.uniforms;
       aUniforms.uAtmoColor.value.set(vis.atmosphere_hex);
@@ -1867,7 +1929,7 @@
       if (starLight) starLight.color.set(starHex);
       if (hostStarSprite) hostStarSprite.material.color.set(starHex);
 
-      const ecc = eccVal;
+      const ecc = Math.max(0, Math.min(0.92, planet.measured.eccentricity ? planet.measured.eccentricity.value : 0));
       const rx = Math.max(1.45, rScale * 1.25);
       const ry = rx * Math.sqrt(1 - ecc * ecc);
       const focalX = -rx * ecc;
@@ -1883,19 +1945,19 @@
       }
 
       if (ghostScaleMode === 'NONE') {
-        targetCamZ = Math.max(3.55, rScale * 2.35);
+        targetCamZ = computeFramingDistance(rScale);
         targetLookAtX = 0;
       }
       updateGhostScaleMesh(ghostScaleMode !== 'NONE');
     }
 
     function computeUnreferencedZoomMax() {
-      if (!currentPlanet) return 22.0;
+      if (!currentPlanet) return 24.0;
       const rScale = safeNumber(currentPlanet.visual.render_scale, 1.0);
       const rocheR = rocheShellMesh && rocheShellMesh.visible ? rocheShellMesh.scale.x : 0;
       const orbitR = orbitalRingGroup && orbitalRingGroup.visible ? currentEllipseGeom.rx : 0;
       const outerSpan = Math.max(rScale * 1.15, rocheR, orbitR);
-      return Math.max(22.0, outerSpan * 5.2);
+      return Math.max(24.0, outerSpan * 5.2);
     }
 
     function updateGhostScaleMesh(autoFrame = false) {
@@ -1906,7 +1968,7 @@
         ghostRightEdgeX = 0;
         if (autoFrame) {
           targetLookAtX = 0;
-          targetCamZ = Math.min(maxCamZoom, Math.max(3.55, currentPlanet.visual.render_scale * 2.35));
+          targetCamZ = Math.min(maxCamZoom, computeFramingDistance(currentPlanet.visual.render_scale));
         }
         return;
       }
@@ -1931,9 +1993,9 @@
       if (autoFrame) {
         const midpointX = ghostCenterX * 0.5;
         targetLookAtX = midpointX;
-        const fovRad = (42 * Math.PI) / 180;
+        const fovRad = (CAMERA_FOV_DEG * Math.PI) / 180;
         const neededDist = ((combinedSpan * 0.68) / Math.tan(fovRad * 0.5)) + 1.2;
-        targetCamZ = Math.max(3.8, Math.min(maxCamZoom, neededDist));
+        targetCamZ = Math.max(4.2, Math.min(maxCamZoom, neededDist));
       }
     }
 
@@ -2224,13 +2286,24 @@
         massBandEl.classList.add('hidden');
       }
 
-      // Module 04: Star & Derived Astrophysics
+      // Module 04: Characteristic Profile, Host Star & Derived Astrophysics
       const starHex = kelvinToHex(star.teff_k);
       document.getElementById('tel-star-dot').style.background = starHex;
       document.getElementById('tel-star-spec').textContent = star.spectral_type;
       document.getElementById('tel-star-teff').textContent = `${Math.round(star.teff_k).toLocaleString()} K`;
       document.getElementById('tel-star-rad').textContent = `${star.radius_solar.toFixed(2)} R\u2609`;
       document.getElementById('tel-star-mass').textContent = `${star.mass_solar.toFixed(2)} M\u2609`;
+
+      const profileRows = buildCharacteristicProfile(p);
+      document.getElementById('characteristic-profile-box').innerHTML = profileRows.map((row) => `
+        <div class="border-b border-slate-800/70 last:border-b-0 pb-1.5 last:pb-0">
+          <div class="flex items-center justify-between text-[9px]">
+            <span class="text-slate-500">${row.label}</span>
+            <span class="${row.tagColor}">${row.tag}</span>
+          </div>
+          <div class="text-slate-200 mt-0.5">${row.value}</div>
+        </div>
+      `).join('');
 
       const gravStr = astro.surface_gravity_g !== null
         ? `${limitPrefix}${astro.surface_gravity_g.toFixed(2)}${astro.surface_gravity_err ? ` \u00b1${astro.surface_gravity_err.toFixed(2)}` : ''} g\u2295`
@@ -2358,9 +2431,15 @@
       const thermalFilter = document.getElementById('hud-thermal-filter')?.value || 'ALL';
       const sortBy = document.getElementById('hud-sort')?.value || 'name';
       const { numericRules, fieldRules, textTerms } = parseCatalogQuery(rawQ);
+      const activeClassNormalized = currentFilter === 'ALL'
+        ? 'ALL'
+        : normalizePlanetClassName(currentFilter, null);
 
       const filtered = EXOPLANETS.filter((p) => {
-        if (currentFilter !== 'ALL' && p.visual.planet_class !== currentFilter) return false;
+        if (activeClassNormalized !== 'ALL') {
+          const pClass = normalizePlanetClassName(p.visual?.planet_class, p.measured?.radius_earth?.value ?? null);
+          if (pClass !== activeClassNormalized) return false;
+        }
         if (thermalFilter !== 'ALL' && p.visual.thermal_regime !== thermalFilter) return false;
 
         for (const rule of numericRules) {
@@ -2476,6 +2555,8 @@
       if (!found) return;
       currentPlanet = found;
       meanAnomaly = 0.65;
+      targetCamAzimuth = 0.35;
+      targetCamElevation = 0.18;
       applyPlanetToScene(currentPlanet);
       updateTelemetryHUD(currentPlanet);
       renderTargetList();

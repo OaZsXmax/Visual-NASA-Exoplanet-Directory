@@ -1,1228 +1,1224 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AETHER // Visual Exoplanet Directory &amp; Radiative Scanner</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Three.js r128 -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <!-- Google Fonts: Space Grotesk, Rajdhani, JetBrains Mono -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VISUAL EXOPLANET DIRECTORY // NASA PSCOMPPARS TELEMETRY</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Rajdhani:wght@500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Space Grotesk', 'sans-serif'],
-            display: ['Rajdhani', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            void: '#03050a',
-            glass: 'rgba(8, 13, 24, 0.72)',
-            cyanHud: '#38bdf8',
-            amberHud: '#f59e0b',
-            emeraldHud: '#10b981',
-          }
-        }
-      }
-    };
-  </script>
-
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     :root {
-      --bg-void: #03050a;
-      --hud-cyan: #38bdf8;
-      --hud-amber: #f59e0b;
+      --bg-void: #03060c;
+      --panel-bg: rgba(7, 13, 24, 0.84);
+      --panel-border: rgba(56, 189, 248, 0.24);
+      --panel-border-strong: rgba(56, 189, 248, 0.52);
+      --cyan: #38bdf8;
+      --cyan-dim: rgba(56, 189, 248, 0.14);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.16);
+      --emerald: #34d399;
+      --danger: #f43f5e;
+      --text-primary: #e2e8f0;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
     }
 
     * {
       box-sizing: border-box;
+      margin: 0;
+      padding: 0;
     }
 
-    body {
-      background-color: var(--bg-void);
-      color: #e2e8f0;
-      font-variant-numeric: tabular-nums;
-      overflow-x: hidden;
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
     }
 
-    .optical-vignette {
-      background: radial-gradient(circle at 50% 50%, transparent 50%, rgba(2, 4, 10, 0.86) 100%);
-      pointer-events: none;
-    }
-
-    .hud-scanlines {
-      background: linear-gradient(
-        rgba(18, 16, 16, 0) 50%,
-        rgba(0, 0, 0, 0.22) 50%
-      );
-      background-size: 100% 3px;
-      pointer-events: none;
-    }
-
-    .hud-glass {
-      background: linear-gradient(145deg, rgba(10, 16, 30, 0.78) 0%, rgba(5, 9, 18, 0.86) 100%);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(56, 189, 248, 0.22);
-      box-shadow:
-        0 8px 32px rgba(0, 0, 0, 0.55),
-        inset 0 0 20px rgba(56, 189, 248, 0.04);
-      position: relative;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .hud-glass:hover {
-      border-color: rgba(56, 189, 248, 0.4);
-    }
-
-    .hud-glass::before,
-    .hud-glass::after {
-      content: '';
-      position: absolute;
-      width: 9px;
-      height: 9px;
-      pointer-events: none;
-    }
-
-    .hud-glass::before {
-      top: -1px;
-      left: -1px;
-      border-top: 2px solid #38bdf8;
-      border-left: 2px solid #38bdf8;
-    }
-
-    .hud-glass::after {
-      bottom: -1px;
-      right: -1px;
-      border-bottom: 2px solid #38bdf8;
-      border-right: 2px solid #38bdf8;
-    }
-
-    ::-webkit-scrollbar {
-      width: 4px;
-      height: 4px;
-    }
-    ::-webkit-scrollbar-track {
-      background: rgba(3, 5, 10, 0.5);
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(56, 189, 248, 0.35);
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #38bdf8;
-    }
-
-    @keyframes radarSpin {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
-    .animate-radar {
-      animation: radarSpin 14s linear infinite;
-    }
-
-    #three-viewport canvas {
-      display: block;
-      width: 100% !important;
-      height: 100% !important;
+    #viewport {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
       cursor: grab;
       touch-action: none;
     }
-    #three-viewport canvas:active {
+
+    #viewport:active {
       cursor: grabbing;
     }
 
-    .hud-panel-left,
-    .hud-panel-right {
-      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
+    /* Subtle sci-fi scanline & vignette overlay */
+    .hud-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, transparent 58%, rgba(2, 5, 11, 0.72) 100%);
     }
-    body.hud-focus-active .hud-panel-left {
-      transform: translateX(-115%);
+
+    /* Top Header Bar */
+    .top-bar {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-reticle {
+      width: 26px;
+      height: 26px;
+      border: 1.5px solid var(--cyan);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);
+    }
+
+    .brand-reticle::after {
+      content: '';
+      width: 7px;
+      height: 7px;
+      background: var(--cyan);
+      border-radius: 50%;
+    }
+
+    .brand-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #f8fafc;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+      letter-spacing: 0.06em;
+    }
+
+    .status-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 500;
+      padding: 4px 9px;
+      border-radius: 4px;
+      border: 1px solid var(--panel-border);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--cyan);
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+
+    .badge.live {
+      border-color: rgba(52, 211, 153, 0.45);
+      color: var(--emerald);
+      background: rgba(6, 78, 59, 0.28);
+    }
+
+    .badge.fallback {
+      border-color: rgba(245, 158, 11, 0.45);
+      color: var(--amber);
+      background: rgba(120, 53, 15, 0.28);
+    }
+
+    .hud-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 4px;
+      border: 1px solid var(--panel-border);
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.16s ease;
+      letter-spacing: 0.04em;
+    }
+
+    .hud-btn:hover {
+      border-color: var(--cyan);
+      background: var(--cyan-dim);
+      color: #fff;
+    }
+
+    .hud-btn.active {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.24);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.22);
+    }
+
+    .hud-btn.amber.active {
+      border-color: var(--amber);
+      background: var(--amber-dim);
+      color: #fde68a;
+    }
+
+    /* Left Panel: Directory & Multi-Faceted Search */
+    .panel-left {
+      position: fixed;
+      top: 74px;
+      left: 16px;
+      bottom: 78px;
+      width: 344px;
+      z-index: 9;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      overflow: hidden;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .panel-left.collapsed {
+      transform: translateX(-370px);
       opacity: 0;
-      pointer-events: none !important;
+      pointer-events: none;
     }
-    body.hud-focus-active .hud-panel-right {
-      transform: translateX(115%);
+
+    .panel-header {
+      padding: 11px 14px 9px;
+      border-bottom: 1px solid var(--panel-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 0.92rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .search-box-wrap {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .search-input-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      background: rgba(3, 8, 18, 0.88);
+      border: 1px solid var(--panel-border);
+      border-radius: 4px;
+      padding: 7px 10px;
+      color: #f8fafc;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--cyan);
+    }
+
+    .search-hint {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.62rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .chip {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.63rem;
+      padding: 3px 7px;
+      border-radius: 3px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(15, 23, 42, 0.65);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .chip:hover {
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    .chip.active {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.22);
+      color: #fff;
+    }
+
+    .sort-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sort-select {
+      flex: 1;
+      background: rgba(3, 8, 18, 0.88);
+      border: 1px solid var(--panel-border);
+      border-radius: 4px;
+      padding: 4px 8px;
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      outline: none;
+    }
+
+    .result-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .planet-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .planet-list::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .planet-list::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.3);
+      border-radius: 3px;
+    }
+
+    .planet-item {
+      padding: 9px 10px;
+      border-radius: 4px;
+      border: 1px solid rgba(56, 189, 248, 0.12);
+      background: rgba(11, 19, 34, 0.64);
+      cursor: pointer;
+      transition: all 0.14s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .planet-item:hover {
+      border-color: var(--panel-border-strong);
+      background: rgba(20, 34, 58, 0.82);
+    }
+
+    .planet-item.selected {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.16);
+      box-shadow: inset 3px 0 0 var(--cyan);
+    }
+
+    .planet-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .planet-name {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 0.96rem;
+      color: #f8fafc;
+      letter-spacing: 0.03em;
+    }
+
+    .planet-regime-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.6rem;
+      padding: 2px 5px;
+      border-radius: 3px;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .planet-item-sub {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.66rem;
+      color: var(--text-secondary);
+    }
+
+    /* Right Panel: Astrophysical Telemetry HUD */
+    .panel-right {
+      position: fixed;
+      top: 74px;
+      right: 16px;
+      bottom: 78px;
+      width: 356px;
+      z-index: 9;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      overflow: hidden;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .panel-right.collapsed {
+      transform: translateX(380px);
       opacity: 0;
-      pointer-events: none !important;
+      pointer-events: none;
     }
-    .edge-restore-tab {
-      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
+
+    .telemetry-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .telemetry-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .telemetry-scroll::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.3);
+      border-radius: 3px;
+    }
+
+    .target-hero {
+      border-bottom: 1px solid var(--panel-border);
+      padding-bottom: 10px;
+    }
+
+    .target-hero h2 {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #fff;
+      line-height: 1.15;
+    }
+
+    .target-meta-line {
+      margin-top: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .section-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .section-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.64rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .metric-card {
+      background: rgba(11, 19, 34, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.14);
+      border-radius: 4px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .metric-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.61rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    .metric-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+
+    .metric-err {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.61rem;
+      color: var(--text-muted);
+    }
+
+    .metric-tag {
+      display: inline-block;
+      margin-top: 2px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.56rem;
+      padding: 1px 4px;
+      border-radius: 2px;
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--amber);
+      width: fit-content;
+    }
+
+    .roche-banner {
+      padding: 8px 10px;
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      border: 1px solid rgba(52, 211, 153, 0.32);
+      background: rgba(6, 78, 59, 0.22);
+      color: var(--emerald);
+      line-height: 1.4;
+    }
+
+    .roche-banner.warn {
+      border-color: rgba(244, 63, 94, 0.5);
+      background: rgba(136, 19, 55, 0.28);
+      color: #fda4af;
+    }
+
+    /* Bottom Control Deck */
+    .bottom-deck {
+      position: fixed;
+      left: 16px;
+      right: 16px;
+      bottom: 14px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 9px 14px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .deck-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .deck-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-right: 2px;
+    }
+
+    .phase-telemetry {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--cyan);
+      background: rgba(3, 8, 18, 0.78);
+      border: 1px solid var(--panel-border);
+      padding: 5px 9px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    /* Center-top scale comparator callout */
+    .scale-callout {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 8;
+      padding: 6px 14px;
+      border-radius: 4px;
+      background: rgba(7, 13, 24, 0.85);
+      border: 1px solid rgba(245, 158, 11, 0.48);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: #fde68a;
+      pointer-events: none;
+      display: none;
+      text-align: center;
+      backdrop-filter: blur(10px);
+    }
+
+    @media (max-width: 1080px) {
+      .panel-left {
+        width: 295px;
+      }
+      .panel-right {
+        width: 310px;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .panel-left, .panel-right {
+        width: calc(100vw - 32px);
+        max-height: 46vh;
+      }
+      .panel-right {
+        top: auto;
+        bottom: 112px;
+      }
+      .brand-sub {
+        display: none;
+      }
     }
   </style>
 </head>
-<body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col bg-[#03050a] text-slate-200 selection:bg-sky-500/30 selection:text-sky-100">
+<body>
+  <div id="viewport"></div>
+  <div class="hud-vignette"></div>
 
-  <!-- FULL-BLEED 3D COSMIC CANVAS BACKGROUND -->
-  <div id="three-viewport" class="fixed inset-0 z-0"></div>
-
-  <!-- 3D PROJECTED SCANNER CALLOUT PINS & PHASE RATE OVERLAY -->
-  <div id="scanner-pins-layer" class="fixed inset-0 z-10 pointer-events-none overflow-hidden">
-    <svg id="scanner-pins-svg" class="w-full h-full"></svg>
-    <div id="phase-beacon-tag" class="hidden absolute -translate-x-1/2 -translate-y-full pb-2 pointer-events-none">
-      <div class="px-2 py-0.5 rounded bg-[#03050a]/85 border border-sky-400/50 backdrop-blur-md text-[9px] font-mono text-sky-300 whitespace-nowrap">
-        KEPLER PHASE // T=6.10d
+  <!-- Top Telemetry Header -->
+  <header class="top-bar">
+    <div class="brand-group">
+      <div class="brand-reticle"></div>
+      <div>
+        <div class="brand-title">Visual Exoplanet Directory</div>
+        <div class="brand-sub">NASA EXOPLANET ARCHIVE // PSCOMPPARS KEPLERIAN TELEMETRY</div>
       </div>
     </div>
-  </div>
-
-  <!-- OPTICAL VIGNETTE & SUBTLE SCANLINES -->
-  <div class="fixed inset-0 optical-vignette z-10"></div>
-  <div class="fixed inset-0 hud-scanlines z-10 opacity-25"></div>
-
-  <!-- TOP TELEMETRY RIBBON -->
-  <header class="relative z-30 px-4 pt-3 pb-2 pointer-events-none">
-    <div class="max-w-[1800px] mx-auto flex flex-wrap items-center justify-between gap-3">
-
-      <!-- Left: System Identity & Dataset Status -->
-      <div class="hud-glass rounded-xl px-4 py-2.5 pointer-events-auto flex items-center gap-3.5">
-        <div class="relative w-9 h-9 rounded-lg bg-sky-500/10 border border-sky-400/40 flex items-center justify-center shrink-0">
-          <div class="w-4 h-4 rounded-full border border-sky-300/80"></div>
-          <div class="w-1.5 h-1.5 rounded-full bg-amber-400 absolute"></div>
-          <div class="absolute inset-0.5 rounded-lg border-t-2 border-sky-400 animate-radar"></div>
-        </div>
-        <div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="font-display font-bold text-xl tracking-[0.14em] text-white uppercase">
-              AETHER <span class="text-sky-400">//</span> EXO-DIRECTORY
-            </span>
-            <span id="dataset-source-badge" class="inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-400/40">
-              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-              SAMPLE FALLBACK [6]
-            </span>
-          </div>
-          <div class="text-[10px] font-mono text-amber-300/90 tracking-wider uppercase mt-0.5">
-            PARAMETRIC RADIATIVE MODEL // NASA pscomppars TELEMETRY
-          </div>
-        </div>
-      </div>
-
-      <!-- Center: Locked Target Readout (Desktop) -->
-      <div class="hidden xl:flex hud-glass rounded-xl px-6 py-2 pointer-events-auto items-center gap-6">
-        <div>
-          <div class="text-[9px] font-mono text-sky-400 tracking-widest uppercase">LOCKED TARGET DESIGNATION</div>
-          <div id="top-planet-name" class="font-display font-bold text-2xl text-white tracking-wider leading-tight">
-            Kepler-186 f
-          </div>
-        </div>
-        <div class="h-7 w-px bg-sky-500/25"></div>
-        <div>
-          <div class="text-[9px] font-mono text-slate-400 tracking-widest uppercase">CLASSIFICATION</div>
-          <div id="top-planet-class" class="font-mono text-xs font-semibold text-sky-300 uppercase">
-            TERRESTRIAL // TEMPERATE (188 K)
-          </div>
-        </div>
-        <div class="h-7 w-px bg-sky-500/25"></div>
-        <div>
-          <div class="text-[9px] font-mono text-slate-400 tracking-widest uppercase">SYSTEM DISTANCE</div>
-          <div id="top-planet-dist" class="font-mono text-xs font-semibold text-amber-300">
-            178.50 pc // 582.2 ly
-          </div>
-        </div>
-      </div>
-
-      <!-- Right: Quick Controls -->
-      <div class="hud-glass rounded-xl px-3 py-2 pointer-events-auto flex items-center gap-2">
-        <button id="btn-hud-focus" onclick="toggleHudFocus()"
-          class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-[11px] font-mono text-sky-200 transition-all flex items-center gap-1.5"
-          title="Collapse Side Panels (Shortcut: H)">
-          <span>HUD FOCUS</span>
-          <span class="px-1 py-0.5 rounded bg-slate-950/80 border border-sky-400/40 text-[9px] text-sky-300">H</span>
-        </button>
-
-        <button id="btn-temp-unit" onclick="toggleTempUnit()"
-          class="px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-sky-500/20 border border-slate-700 hover:border-sky-400/50 text-[11px] font-mono text-sky-300 transition-all"
-          title="Toggle Kelvin / Celsius">
-          UNIT: K / &deg;C
-        </button>
-
-        <button onclick="resetCamera()"
-          class="px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-sky-500/20 border border-slate-700 hover:border-sky-400/50 text-[11px] font-mono text-slate-300 hover:text-white transition-all">
-          RE-CENTER CAM
-        </button>
-      </div>
+    <div class="status-strip">
+      <span id="datasetSourceBadge" class="badge fallback">LOADING ARCHIVE...</span>
+      <button id="btnToggleLeft" class="hud-btn active" title="Toggle Catalog Directory">DIRECTORY</button>
+      <button id="btnToggleRight" class="hud-btn active" title="Toggle Telemetry HUD">TELEMETRY</button>
+      <button id="btnResetCamera" class="hud-btn" title="Re-center & Fit Camera">FIT VIEW</button>
     </div>
   </header>
 
-  <!-- COLLAPSED HUD EDGE RESTORE TABS -->
-  <div id="edge-tab-left" class="edge-restore-tab fixed left-0 top-1/2 -translate-y-1/2 -translate-x-full opacity-0 z-30 pointer-events-none flex flex-col gap-1.5">
-    <button onclick="toggleHudFocus()"
-      class="hud-glass rounded-r-xl px-2.5 py-4 text-[10px] font-mono text-sky-300 hover:text-white border-l-0 flex flex-col items-center gap-2 shadow-lg">
-      <span class="text-xs">&#9654;</span>
-      <span style="writing-mode: vertical-rl;" class="tracking-widest uppercase">DIRECTORY [H]</span>
-    </button>
-    <div class="hud-glass rounded-r-xl p-1 border-l-0 flex flex-col gap-1">
-      <button onclick="stepPlanet(-1)" title="Previous Target"
-        class="w-7 h-7 rounded bg-slate-900/80 hover:bg-sky-500/25 text-sky-300 font-mono text-xs flex items-center justify-center">&uarr;</button>
-      <button onclick="stepPlanet(1)" title="Next Target"
-        class="w-7 h-7 rounded bg-slate-900/80 hover:bg-sky-500/25 text-sky-300 font-mono text-xs flex items-center justify-center">&darr;</button>
+  <!-- Holographic Comparator Callout -->
+  <div id="scaleCallout" class="scale-callout"></div>
+
+  <!-- Left Panel: Catalog Directory & Structured Search -->
+  <aside id="panelLeft" class="panel-left">
+    <div class="panel-header">
+      <span class="panel-title">Catalog Directory</span>
+      <span id="resultCountMeta" class="result-meta">0 / 0</span>
     </div>
-  </div>
 
-  <div id="edge-tab-right" class="edge-restore-tab fixed right-0 top-1/2 -translate-y-1/2 translate-x-full opacity-0 z-30 pointer-events-none">
-    <button onclick="toggleHudFocus()"
-      class="hud-glass rounded-l-xl px-2.5 py-4 text-[10px] font-mono text-sky-300 hover:text-white border-r-0 flex flex-col items-center gap-2 shadow-lg">
-      <span class="text-xs">&#9664;</span>
-      <span style="writing-mode: vertical-rl;" class="tracking-widest uppercase">TELEMETRY [H]</span>
-    </button>
-  </div>
-
-  <!-- ======================================================================= -->
-  <!-- VIEW 01: PLANETARY SCANNER & CATALOG DIRECTORY                        -->
-  <!-- ======================================================================= -->
-  <main id="view-scanner" class="relative z-20 flex-1 max-w-[1800px] w-full mx-auto px-4 pb-24 lg:pb-20 flex flex-col lg:flex-row justify-between gap-4 pointer-events-none overflow-y-auto lg:overflow-hidden">
-
-    <!-- LEFT COLUMN: SEARCHABLE CATALOG DIRECTORY + HOLOGRAPHIC OVERLAYS -->
-    <aside class="hud-panel-left w-full lg:w-[330px] xl:w-[355px] flex flex-col gap-3 pointer-events-auto lg:h-full lg:overflow-y-auto pr-0 lg:pr-1">
-
-      <!-- Searchable Catalog Directory Card -->
-      <div class="hud-glass rounded-xl p-3.5 flex flex-col gap-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <span id="left-sector-title" class="text-[10px] font-mono text-sky-400 tracking-widest uppercase">CATALOG DIRECTORY [6]</span>
-          <span id="left-filter-count" class="text-[10px] font-mono text-slate-400">6 MATCHED</span>
-        </div>
-
-        <!-- Live Search & Sort Bar -->
-        <div class="flex gap-1.5">
-          <input id="hud-search" type="text" oninput="renderTargetList()"
-            placeholder="Search planet or host star..."
-            class="flex-1 min-w-0 bg-[#03050a]/85 border border-slate-700/80 focus:border-sky-400 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white placeholder-slate-500 focus:outline-none" />
-          <select id="hud-sort" onchange="renderTargetList()" aria-label="Sort exoplanets"
-            class="bg-[#03050a]/85 border border-slate-700/80 focus:border-sky-400 rounded-lg px-2 py-1.5 text-[10px] font-mono text-sky-200 focus:outline-none">
-            <option value="name">A-Z</option>
-            <option value="radius_desc">RADIUS &darr;</option>
-            <option value="temp_desc">TEMP &darr;</option>
-            <option value="dist_asc">DIST &uarr;</option>
-          </select>
-        </div>
-
-        <!-- Class Filter Pills -->
-        <div class="flex flex-wrap gap-1">
-          <button onclick="setClassFilter('ALL')" data-filter="ALL"
-            class="filter-pill px-2 py-1 rounded text-[10px] font-mono bg-sky-500/25 text-sky-200 border border-sky-400/50">
-            ALL
-          </button>
-          <button onclick="setClassFilter('Terrestrial')" data-filter="Terrestrial"
-            class="filter-pill px-2 py-1 rounded text-[10px] font-mono bg-slate-900/70 text-slate-400 border border-slate-800 hover:text-white">
-            ROCKY
-          </button>
-          <button onclick="setClassFilter('Super-Earth')" data-filter="Super-Earth"
-            class="filter-pill px-2 py-1 rounded text-[10px] font-mono bg-slate-900/70 text-slate-400 border border-slate-800 hover:text-white">
-            SUPER-EARTH
-          </button>
-          <button onclick="setClassFilter('Sub-Neptune')" data-filter="Sub-Neptune"
-            class="filter-pill px-2 py-1 rounded text-[10px] font-mono bg-slate-900/70 text-slate-400 border border-slate-800 hover:text-white">
-            SUB-NEPTUNE
-          </button>
-          <button onclick="setClassFilter('Gas Giant')" data-filter="Gas Giant"
-            class="filter-pill px-2 py-1 rounded text-[10px] font-mono bg-slate-900/70 text-slate-400 border border-slate-800 hover:text-white">
-            GIANT
-          </button>
-        </div>
-
-        <!-- Scrollable Clickable Target List (Capped for 6,000+ catalog smoothness) -->
-        <div id="hud-target-list" class="max-h-56 lg:max-h-[275px] overflow-y-auto space-y-1.5 pr-1"></div>
-        <div id="hud-target-cap-note" class="text-[9px] font-mono text-slate-500 hidden"></div>
+    <div class="search-box-wrap">
+      <div class="search-input-row">
+        <input
+          id="searchInput"
+          class="search-input"
+          type="text"
+          placeholder="Search name, star, r>2, t<350, method:Transit..."
+          autocomplete="off"
+        />
+        <button id="btnClearSearch" class="hud-btn" title="Clear All Filters">CLR</button>
+      </div>
+      <div class="search-hint">
+        Tokens: <code>r&gt;2</code> <code>t&lt;400</code> <code>m&gt;10</code> <code>p&lt;15</code> <code>e&gt;0.2</code> <code>d&lt;50</code> <code>star:TRAPPIST</code>
       </div>
 
-      <!-- Holographic Overlays & Reference Scale Ghost -->
-      <div class="hud-glass rounded-xl p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <span class="text-[10px] font-mono text-sky-400 tracking-widest uppercase">OPTICAL &amp; HOLOGRAPHIC LAYERS</span>
-          <span class="text-[10px] font-mono text-emerald-400">GLSL ACTIVE</span>
-        </div>
-
-        <div class="grid grid-cols-2 gap-1.5 text-[11px] font-mono">
-          <button id="btn-layer-grid" onclick="toggleLayer('grid')"
-            class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/50 text-sky-200 text-left flex items-center justify-between">
-            <span>LAT/LON GRID</span>
-            <span class="text-[9px] text-sky-300">ON</span>
-          </button>
-
-          <button id="btn-layer-ecliptic" onclick="toggleLayer('ecliptic')"
-            class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/50 text-sky-200 text-left flex items-center justify-between">
-            <span>ORBITAL RING</span>
-            <span class="text-[9px] text-sky-300">ON</span>
-          </button>
-
-          <button id="btn-layer-magneto" onclick="toggleLayer('magneto')"
-            class="px-2.5 py-1.5 rounded-lg bg-slate-900/75 border border-slate-700/80 text-slate-400 hover:text-white text-left flex items-center justify-between">
-            <span>ROCHE SHELL</span>
-            <span class="text-[9px]">OFF</span>
-          </button>
-
-          <button id="btn-layer-spin" onclick="toggleLayer('spin')"
-            class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/50 text-sky-200 text-left flex items-center justify-between">
-            <span>AUTO-ROTATE</span>
-            <span class="text-[9px] text-sky-300">ON</span>
-          </button>
-
-          <button id="btn-layer-pins" onclick="toggleLayer('pins')"
-            class="col-span-2 px-2.5 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/50 text-sky-200 text-left flex items-center justify-between">
-            <span>SCANNER CALLOUT PINS [3D]</span>
-            <span class="text-[9px] text-sky-300">ON</span>
-          </button>
-        </div>
-
-        <div class="pt-1.5 border-t border-slate-800/80">
-          <div class="text-[10px] font-mono text-slate-400 mb-1.5">3D HOLOGRAPHIC SCALE REFERENCE GHOST:</div>
-          <div class="grid grid-cols-3 gap-1.5 text-[10px] font-mono">
-            <button onclick="setGhostScale('NONE')" data-ghost="NONE"
-              class="ghost-btn py-1.5 rounded bg-sky-500/25 border border-sky-400/50 text-white font-semibold">
-              NONE
-            </button>
-            <button onclick="setGhostScale('EARTH')" data-ghost="EARTH"
-              class="ghost-btn py-1.5 rounded bg-slate-900/80 border border-slate-700 text-slate-400 hover:text-white">
-              EARTH (1 R&#8853;)
-            </button>
-            <button onclick="setGhostScale('JUPITER')" data-ghost="JUPITER"
-              class="ghost-btn py-1.5 rounded bg-slate-900/80 border border-slate-700 text-slate-400 hover:text-white">
-              JUPITER (11.21 R&#8853;)
-            </button>
-          </div>
-        </div>
+      <!-- Size Regime Chips -->
+      <div class="filter-row" id="regimeFilters">
+        <button class="chip active" data-regime="all">ALL SIZES</button>
+        <button class="chip" data-regime="rocky">ROCKY (&lt;1.6 R⊕)</button>
+        <button class="chip" data-regime="subnep">SUB-NEP (1.6-4)</button>
+        <button class="chip" data-regime="giant">GIANT (&gt;4 R⊕)</button>
       </div>
 
-      <!-- Honest Presentation Notice -->
-      <div class="hud-glass rounded-xl p-3 border-amber-500/30">
-        <div class="flex items-center gap-1.5 text-[10px] font-mono font-semibold text-amber-400 uppercase tracking-wider">
-          <span>&#9672; EMPIRICAL INTEGRITY NOTICE</span>
-        </div>
-        <p id="left-honest-summary" class="text-[11px] text-slate-300 leading-relaxed mt-1">
-          Visual surface &amp; Fresnel atmosphere synthesized strictly from NASA Archive radius, equilibrium temp, and blackbody starlight. Zero invented geography.
-        </p>
-      </div>
-    </aside>
-
-    <!-- CENTER SPACER FOR UNOBSTRUCTED 3D VIEWPORT -->
-    <div class="flex-1 flex flex-col justify-between items-center min-h-[320px] lg:min-h-0 pointer-events-none py-2">
-      <div class="xl:hidden hud-glass rounded-xl px-4 py-2.5 text-center pointer-events-auto">
-        <div class="text-[9px] font-mono text-sky-400 tracking-widest uppercase">TARGET LOCKED // CONFIRMED EXOPLANET</div>
-        <h1 id="mobile-planet-name" class="font-display font-bold text-2xl sm:text-3xl text-white tracking-wide">Kepler-186 f</h1>
-        <p id="mobile-planet-meta" class="text-[11px] font-mono text-slate-300">TERRESTRIAL &bull; 188 K &bull; 178.5 pc</p>
+      <!-- Thermal Band Chips -->
+      <div class="filter-row" id="thermalFilters">
+        <button class="chip active" data-thermal="all">ALL TEMPS</button>
+        <button class="chip" data-thermal="cold">COLD (&lt;200K)</button>
+        <button class="chip" data-thermal="temperate">TEMP (200-350K)</button>
+        <button class="chip" data-thermal="hot">HOT (350-1000K)</button>
+        <button class="chip" data-thermal="ultrahot">ULTRA (&gt;1000K)</button>
       </div>
 
-      <div class="mt-auto hidden lg:flex items-center gap-3 px-3.5 py-1 rounded-full bg-[#03050a]/65 border border-sky-500/20 backdrop-blur-md text-[10px] font-mono text-slate-400">
-        <span>DRAG TO ORBIT</span>
-        <span class="text-sky-500">&bull;</span>
-        <span>SCROLL / PINCH TO ZOOM</span>
-        <span class="text-sky-500">&bull;</span>
-        <span>[H] FOCUS MODE</span>
-        <span class="text-sky-500">&bull;</span>
-        <span id="center-star-vector-label">STARLIGHT: M1 V (3,755 K)</span>
+      <div class="sort-row">
+        <select id="sortSelect" class="sort-select">
+          <option value="featured">SORT: CATALOG ORDER</option>
+          <option value="radius_desc">SORT: RADIUS (LARGEST)</option>
+          <option value="radius_asc">SORT: RADIUS (SMALLEST)</option>
+          <option value="temp_desc">SORT: TEMP (HOTTEST)</option>
+          <option value="temp_asc">SORT: TEMP (COOLEST)</option>
+          <option value="dist_asc">SORT: DISTANCE (NEAREST)</option>
+          <option value="year_desc">SORT: DISCOVERY YEAR</option>
+        </select>
       </div>
     </div>
 
-    <!-- RIGHT COLUMN: ASTROPHYSICAL TELEMETRY MODULES -->
-    <aside class="hud-panel-right w-full lg:w-[375px] xl:w-[405px] flex flex-col gap-3 pointer-events-auto lg:h-full lg:overflow-y-auto pl-0 lg:pl-1">
+    <div id="planetList" class="planet-list"></div>
+  </aside>
 
-      <!-- MODULE 01: RADIUS & SCALE -->
-      <div class="hud-glass rounded-xl p-3.5">
-        <div class="flex items-start justify-between">
-          <div>
-            <span class="text-[9px] font-mono text-sky-400 tracking-widest uppercase">TELEMETRY // 01</span>
-            <h2 class="font-display font-bold text-base text-white tracking-wide">PLANETARY RADIUS &amp; SCALE</h2>
-          </div>
-          <div class="text-right">
-            <div id="tel-radius-val" class="font-mono font-bold text-lg text-sky-300">1.17 R&#8853;</div>
-            <div id="tel-radius-err" class="font-mono text-[10px] text-amber-300/90">+0.080 / -0.070 R&#8853;</div>
-          </div>
-        </div>
-
-        <div class="mt-2.5 grid grid-cols-12 gap-2 items-center bg-[#03050a]/70 rounded-lg p-2.5 border border-slate-800/90">
-          <div class="col-span-5 flex items-center justify-center">
-            <svg viewBox="0 0 150 150" class="w-28 h-28 overflow-visible">
-              <circle cx="75" cy="75" r="66" fill="none" stroke="#334155" stroke-width="1" stroke-dasharray="3 3" />
-              <text x="75" y="6" text-anchor="middle" fill="#64748b" font-size="7.5" font-family="JetBrains Mono">JUPITER 11.21R&#8853;</text>
-              <circle cx="75" cy="75" r="22" fill="none" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="2 2" />
-              <circle id="svg-radius-err-band" cx="75" cy="75" r="20" fill="none" stroke="#f59e0b" stroke-opacity="0.32" stroke-width="4" />
-              <circle id="svg-radius-err-outer" cx="75" cy="75" r="22" fill="none" stroke="#f59e0b" stroke-opacity="0.65" stroke-width="0.8" stroke-dasharray="2 2" />
-              <circle id="svg-radius-err-inner" cx="75" cy="75" r="18" fill="none" stroke="#f59e0b" stroke-opacity="0.65" stroke-width="0.8" stroke-dasharray="2 2" />
-              <circle id="svg-radius-fill" cx="75" cy="75" r="20" fill="rgba(56, 189, 248, 0.16)" stroke="#38bdf8" stroke-width="2.1" />
-            </svg>
-          </div>
-
-          <div class="col-span-7 space-y-1.5 text-[11px] font-mono">
-            <div class="flex justify-between border-b border-slate-800/80 pb-1">
-              <span class="text-slate-400">EARTH RATIO:</span>
-              <span id="tel-radius-earth" class="text-white font-semibold">1.17&times; R&#8853;</span>
-            </div>
-            <div class="flex justify-between border-b border-slate-800/80 pb-1">
-              <span class="text-slate-400">1&sigma; CONFIDENCE:</span>
-              <span id="tel-radius-bounds" class="text-amber-300 text-[10px]">1.10-1.25 R&#8853;</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-400">MEAN RADIUS:</span>
-              <span id="tel-radius-km" class="text-sky-300">7,454 km</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- MODULE 02: EQUILIBRIUM TEMPERATURE & INSOLATION -->
-      <div class="hud-glass rounded-xl p-3.5">
-        <div class="flex items-start justify-between">
-          <div>
-            <span class="text-[9px] font-mono text-sky-400 tracking-widest uppercase">TELEMETRY // 02</span>
-            <h2 class="font-display font-bold text-base text-white tracking-wide">EQUILIBRIUM TEMPERATURE</h2>
-          </div>
-          <div class="text-right">
-            <div id="tel-temp-main" class="font-mono font-bold text-lg text-amber-300">188 K</div>
-            <div id="tel-temp-sub" class="font-mono text-[10px] text-slate-400">CRYO</div>
-          </div>
-        </div>
-
-        <div class="mt-2.5 bg-[#03050a]/70 rounded-lg p-2.5 border border-slate-800/90 space-y-2.5">
-          <div class="relative pt-5">
-            <div id="tel-temp-marker" class="absolute top-0 -translate-x-1/2 flex flex-col items-center z-10" style="left: 25%;">
-              <span id="tel-temp-pill" class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-950 border border-sky-400 text-white whitespace-nowrap">188 K</span>
-              <div class="w-0.5 h-3 bg-white"></div>
-            </div>
-            <div id="tel-temp-err-bracket" class="hidden absolute top-[19px] h-3.5 border-x-2 border-amber-300 bg-amber-400/25 rounded-sm pointer-events-none" style="left: 24%; width: 3%;"></div>
-            <div class="h-2.5 w-full rounded-full border border-slate-700/90"
-              style="background: linear-gradient(90deg, #38bdf8 0%, #10b981 20%, #facc15 42%, #f97316 68%, #ef4444 85%, #e879f9 100%);">
-            </div>
-            <div class="flex justify-between text-[9px] font-mono text-slate-500 mt-1">
-              <span>50K CRYO</span>
-              <span>288K EARTH</span>
-              <span>1200K TORRID</span>
-              <span>4200K</span>
-            </div>
-          </div>
-
-          <div class="flex justify-between items-center text-[11px] font-mono pt-1.5 border-t border-slate-800/80">
-            <span class="text-slate-400">STELLAR INSOLATION:</span>
-            <span id="tel-insolation" class="text-sky-300 font-semibold">0.32 S&#8853;</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- MODULE 03: ORBITAL ELLIPSE & MASS -->
-      <div class="hud-glass rounded-xl p-3.5">
-        <div class="flex items-start justify-between">
-          <div>
-            <span class="text-[9px] font-mono text-sky-400 tracking-widest uppercase">TELEMETRY // 03</span>
-            <h2 class="font-display font-bold text-base text-white tracking-wide">ORBITAL ELLIPSE &amp; MASS</h2>
-          </div>
-          <span id="tel-mass-badge" class="text-[9px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
-            TRUE MASS
-          </span>
-        </div>
-
-        <div class="mt-2.5 grid grid-cols-12 gap-2.5 items-center bg-[#03050a]/70 rounded-lg p-2.5 border border-slate-800/90">
-          <div class="col-span-5 flex items-center justify-center">
-            <svg viewBox="0 0 130 110" class="w-full max-w-[125px] h-24">
-              <circle cx="65" cy="55" r="34" fill="none" stroke="#10b981" stroke-opacity="0.16" stroke-width="7" />
-              <ellipse id="svg-orbit-ellipse" cx="65" cy="55" rx="46" ry="44" fill="none" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="3 2" />
-              <circle id="svg-orbit-star" cx="65" cy="55" r="6" fill="#ff9e6d" />
-              <circle id="svg-orbit-star-glow" cx="65" cy="55" r="11" fill="#ff9e6d" fill-opacity="0.22" />
-              <circle id="svg-orbit-planet" cx="111" cy="55" r="4" fill="#38bdf8" />
-            </svg>
-          </div>
-
-          <div class="col-span-7 space-y-1 text-[11px] font-mono">
-            <div class="flex justify-between">
-              <span class="text-slate-400">PERIOD:</span>
-              <span id="tel-period" class="text-white font-semibold">129.944 d</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-400">SEMI-MAJOR:</span>
-              <span id="tel-sma" class="text-sky-300">0.432 AU</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-400">ECCENTRICITY:</span>
-              <span id="tel-ecc" class="text-slate-200">0.040</span>
-            </div>
-            <div class="pt-1 mt-1 border-t border-slate-800/80 space-y-1">
-              <div class="flex justify-between">
-                <span class="text-slate-400">MASS:</span>
-                <span id="tel-mass" class="text-amber-300 font-semibold">1.45 M&#8853;</span>
-              </div>
-              <div class="relative h-1.5 w-full bg-slate-900 rounded-full overflow-hidden border border-slate-800">
-                <div id="tel-mass-err-band" class="hidden absolute top-0 bottom-0 bg-amber-400/35 border-x border-amber-300" style="left: 18%; width: 12%;"></div>
-                <div id="tel-mass-point" class="absolute top-0 bottom-0 w-1 bg-white" style="left: 24%;"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- MODULE 04: HOST STAR & DERIVED ASTROPHYSICS -->
-      <div class="hud-glass rounded-xl p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <div>
-            <span class="text-[9px] font-mono text-sky-400 tracking-widest uppercase">TELEMETRY // 04</span>
-            <h2 class="font-display font-bold text-base text-white tracking-wide">HOST STAR &amp; DERIVED PHYSICS</h2>
-          </div>
-          <div class="flex items-center gap-2 bg-[#03050a]/80 px-2.5 py-1 rounded-lg border border-slate-800">
-            <span id="tel-star-dot" class="w-3 h-3 rounded-full" style="background:#ff9e6d;"></span>
-            <span id="tel-star-spec" class="font-mono font-bold text-xs text-white">M1 V</span>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2 text-[11px] font-mono bg-[#03050a]/70 p-2.5 rounded-lg border border-slate-800/90">
-          <div>
-            <div class="text-[9px] text-slate-500">STAR TEFF</div>
-            <div id="tel-star-teff" class="text-white font-semibold">3,755 K</div>
-          </div>
-          <div>
-            <div class="text-[9px] text-slate-500">STAR RADIUS</div>
-            <div id="tel-star-rad" class="text-sky-300 font-semibold">0.52 R&#9737;</div>
-          </div>
-          <div>
-            <div class="text-[9px] text-slate-500">STAR MASS</div>
-            <div id="tel-star-mass" class="text-slate-200 font-semibold">0.54 M&#9737;</div>
-          </div>
-        </div>
-
-        <div id="derived-physics-box" class="bg-[#03050a]/80 border border-slate-800 rounded-lg p-2.5 space-y-1.5 text-[10px] font-mono"></div>
-
-        <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 px-1">
-          <span id="tel-disc-method">Transit (2014)</span>
-          <span id="tel-disc-fac" class="text-slate-300 truncate max-w-[175px]">Kepler</span>
-        </div>
-      </div>
-
-    </aside>
-  </main>
-
-  <!-- ======================================================================= -->
-  <!-- VIEW 02: STELLAR CARTOGRAPHY OVERVIEW                                   -->
-  <!-- ======================================================================= -->
-  <section id="view-cartography" class="hidden relative z-20 flex-1 max-w-[1500px] w-full mx-auto px-4 pb-24 overflow-y-auto">
-    <div class="hud-glass rounded-2xl p-5 space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
-        <div>
-          <span class="text-[10px] font-mono text-sky-400 tracking-widest uppercase">CATALOG MATRIX // NASA pscomppars</span>
-          <h2 class="font-display font-bold text-2xl text-white tracking-wide">RADIUS VS. EQUILIBRIUM TEMPERATURE</h2>
-        </div>
-        <div class="flex items-center gap-4 text-[10px] font-mono">
-          <span class="flex items-center gap-1.5 text-sky-300"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>CRYO</span>
-          <span class="flex items-center gap-1.5 text-emerald-300"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>TEMPERATE</span>
-          <span class="flex items-center gap-1.5 text-amber-300"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>TORRID</span>
-          <span class="flex items-center gap-1.5 text-rose-300"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>ULTRA-HOT</span>
-        </div>
-      </div>
-
-      <div class="bg-[#03050a]/75 border border-slate-800/90 rounded-xl p-3 overflow-x-auto">
-        <svg id="cartography-scatter" viewBox="0 0 960 310" class="w-full min-w-[640px] h-72"></svg>
-      </div>
-
-      <div id="cartography-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"></div>
-      <div id="cartography-footer" class="text-[11px] font-mono text-slate-400 flex flex-wrap items-center justify-between gap-2 pt-1"></div>
+  <!-- Right Panel: Astrophysical & Orbital Telemetry -->
+  <aside id="panelRight" class="panel-right">
+    <div class="panel-header">
+      <span class="panel-title">Astrophysical Telemetry</span>
+      <span id="iaucBadge" class="badge">IAU 2015 B3</span>
     </div>
-  </section>
 
-  <!-- ======================================================================= -->
-  <!-- VIEW 03: RAW SCHEMA JSON INSPECTOR                                      -->
-  <!-- ======================================================================= -->
-  <section id="view-schema" class="hidden relative z-20 flex-1 max-w-[1200px] w-full mx-auto px-4 pb-24 overflow-y-auto">
-    <div class="hud-glass rounded-2xl p-5 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
-        <div>
-          <span class="text-[10px] font-mono text-sky-400 tracking-widest uppercase">NORMALIZED DATA CONTRACT</span>
-          <h2 id="schema-header-title" class="font-display font-bold text-xl text-white tracking-wide">SCHEMA INSPECTOR</h2>
-        </div>
-        <button id="btn-copy-json" onclick="copyCurrentSchema()"
-          class="px-3.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-xs font-mono text-sky-200 transition-all">
-          COPY JSON PAYLOAD
-        </button>
-      </div>
-      <pre id="schema-code-block" class="bg-[#03050a]/90 border border-slate-800 rounded-xl p-4 text-xs font-mono text-sky-200 overflow-x-auto max-h-[62vh] leading-relaxed"></pre>
+    <div class="telemetry-scroll" id="telemetryBody"></div>
+  </aside>
+
+  <!-- Bottom Control Deck: Scale Comparators, Overlays & Keplerian Phase Warp -->
+  <footer class="bottom-deck">
+    <div class="deck-group">
+      <span class="deck-label">Scale Mesh:</span>
+      <button id="btnCompareNone" class="hud-btn active">NONE</button>
+      <button id="btnCompareEarth" class="hud-btn amber">EARTH (1 R⊕)</button>
+      <button id="btnCompareJupiter" class="hud-btn amber">JUPITER (11.209 R⊕)</button>
     </div>
-  </section>
 
-  <!-- ======================================================================= -->
-  <!-- BOTTOM COMMAND DOCK                                                     -->
-  <!-- ======================================================================= -->
-  <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[96%] max-w-[1040px] pointer-events-auto">
-    <div class="hud-glass rounded-2xl px-3 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 shadow-[0_0_40px_rgba(3,5,10,0.95)]">
-      <div class="flex items-center gap-1.5 flex-1 w-full sm:w-auto">
-        <button id="dock-scanner" onclick="switchMainMode('scanner')"
-          class="flex-1 py-2 px-2.5 rounded-xl font-mono text-[10px] sm:text-xs font-semibold tracking-wider transition-all bg-sky-500/25 text-sky-200 border border-sky-400/50">
-          [01] PLANETARY SCANNER
-        </button>
-
-        <button id="dock-cartography" onclick="switchMainMode('cartography')"
-          class="flex-1 py-2 px-2.5 rounded-xl font-mono text-[10px] sm:text-xs font-semibold tracking-wider transition-all text-slate-400 hover:text-white hover:bg-slate-900/60">
-          [02] STELLAR CARTOGRAPHY
-        </button>
-
-        <button id="dock-schema" onclick="switchMainMode('schema')"
-          class="flex-1 py-2 px-2.5 rounded-xl font-mono text-[10px] sm:text-xs font-semibold tracking-wider transition-all text-slate-400 hover:text-white hover:bg-slate-900/60">
-          [03] RAW SCHEMA
-        </button>
-      </div>
-
-      <!-- Orbital Phase Time Warp Controller -->
-      <div class="flex items-center gap-1.5 bg-[#03050a]/85 border border-slate-800 rounded-xl px-2.5 py-1.5 w-full sm:w-auto justify-between sm:justify-end">
-        <div class="flex items-center gap-1.5 pr-1">
-          <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-          <span class="text-[9px] font-mono text-slate-400 uppercase tracking-wider">PHASE WARP:</span>
-        </div>
-        <div class="flex items-center gap-1">
-          <button onclick="setTimeWarp(1)" data-warp="1"
-            class="warp-btn px-2 py-0.5 rounded text-[10px] font-mono bg-slate-900 text-slate-400 border border-slate-800 hover:text-white">
-            1&times;
-          </button>
-          <button onclick="setTimeWarp(100)" data-warp="100"
-            class="warp-btn px-2 py-0.5 rounded text-[10px] font-mono bg-slate-900 text-slate-400 border border-slate-800 hover:text-white">
-            100&times;
-          </button>
-          <button onclick="setTimeWarp(10000)" data-warp="10000"
-            class="warp-btn px-2 py-0.5 rounded text-[10px] font-mono bg-amber-500/25 text-amber-200 border border-amber-400/50 font-semibold">
-            10,000&times;
-          </button>
-          <button onclick="setTimeWarp(100000)" data-warp="100000"
-            class="warp-btn px-2 py-0.5 rounded text-[10px] font-mono bg-slate-900 text-slate-400 border border-slate-800 hover:text-white">
-            100,000&times;
-          </button>
-        </div>
-      </div>
+    <div class="deck-group">
+      <span class="deck-label">Overlays:</span>
+      <button id="btnToggleGrid" class="hud-btn active">LAT/LON</button>
+      <button id="btnToggleSigma" class="hud-btn">1σ SHELL</button>
+      <button id="btnToggleOrbit" class="hud-btn active">ORBIT RING</button>
+      <button id="btnToggleRoche" class="hud-btn">ROCHE</button>
     </div>
-  </nav>
 
-  <!-- ======================================================================= -->
-  <!-- APPLICATION ENGINE, SHADERS & CATALOG DIRECTORY                         -->
-  <!-- ======================================================================= -->
+    <div class="deck-group">
+      <span class="deck-label">Phase Warp:</span>
+      <button class="hud-btn warp-btn" data-warp="1">1x</button>
+      <button class="hud-btn warp-btn active" data-warp="5000">5Kx</button>
+      <button class="hud-btn warp-btn" data-warp="50000">50Kx</button>
+      <button class="hud-btn warp-btn" data-warp="250000">250Kx</button>
+      <button id="btnPausePhase" class="hud-btn">PAUSE</button>
+      <button id="btnStepPhase" class="hud-btn" title="Advance Mean Anomaly by +30°">+30°</button>
+      <div id="phaseReadout" class="phase-telemetry">φ: 0.0° | ν: 0.0° | 0%</div>
+    </div>
+  </footer>
+
   <script>
+    // =========================================================================
+    // 1. IAU 2015 RESOLUTION B3 NOMINAL CONSTANTS
+    // =========================================================================
     const IAU = {
-      R_EARTH_KM: 6371.0,
-      R_JUP_REARTH: 11.209,
-      RHO_EARTH_GCM3: 5.514,
-      RHO_SUN_GCM3: 1.408,
-      V_ESC_EARTH_KMS: 11.186,
-      R_SUN_AU: 0.00465047,
-      T_SUN_K: 5772.0,
-      PC_TO_LY: 3.26156
+      R_EARTH_KM: 6378.1,           // IAU 2015 nominal equatorial Earth radius
+      R_JUP_KM: 71492.0,            // IAU 2015 nominal equatorial Jupiter radius
+      R_JUP_IN_EARTH: 71492.0 / 6378.1, // ~11.20898 R_earth
+      RHO_EARTH_GCC: 5.514,         // Mean terrestrial bulk density (g/cm^3)
+      V_ESC_EARTH_KMS: 11.186,      // Terrestrial escape velocity (km/s)
+      R_SUN_IN_AU: 0.00465047,      // 1 Solar radius in AU (6.957e8 m / 1.495978707e11 m)
+      R_EARTH_IN_AU: 4.26352e-5,    // 1 Earth equatorial radius in AU
+      T_SUN_K: 5772.0,              // IAU nominal solar effective temperature (K)
+      SECONDS_PER_DAY: 86400.0
     };
 
+    // =========================================================================
+    // 2. VERIFIED SAMPLE FALLBACK DATASET (USED IF ./exoplanets.json IS ABSENT)
+    // =========================================================================
     const SAMPLE_EXOPLANETS = [
       {
-        id: 'kepler-186-f',
-        pl_name: 'Kepler-186 f',
-        hostname: 'Kepler-186',
-        discovery: { method: 'Transit', year: 2014, facility: 'Kepler' },
-        measured: {
-          radius_earth: { value: 1.17, err_upper: 0.08, err_lower: -0.07 },
-          mass_earth: { value: 1.45, err_upper: 0.35, err_lower: -0.28 },
-          mass_is_minimum: false,
-          orbital_period_days: { value: 129.9441, err_upper: 0.0008, err_lower: -0.0008 },
-          semi_major_axis_au: { value: 0.432, err_upper: 0.052, err_lower: -0.048 },
-          eccentricity: { value: 0.04, err_upper: 0.02, err_lower: -0.02 },
-          eq_temp_k: { value: 188, err_upper: 14, err_lower: -14 },
-          insolation_earth: { value: 0.32, err_upper: 0.06, err_lower: -0.05 },
-          host_star: { spectral_type: 'M1 V', teff_k: 3755, radius_solar: 0.52, mass_solar: 0.54, distance_pc: 178.5 }
-        }
+        pl_name: "Kepler-186 f",
+        hostname: "Kepler-186",
+        discoverymethod: "Transit",
+        disc_year: 2014,
+        sy_dist: 178.5,
+        pl_rade: 1.17, pl_radeerr1: 0.08, pl_radeerr2: -0.08,
+        pl_bmasse: 1.44, pl_bmasseerr1: 0.65, pl_bmasseerr2: -0.45,
+        pl_bmassprov: "Mass",
+        pl_eqt: 188, pl_eqterr1: 12, pl_eqterr2: -12,
+        pl_insol: 0.29,
+        pl_orbper: 129.9441,
+        pl_orbsmax: 0.432,
+        pl_orbeccen: 0.04,
+        pl_dens: 5.0,
+        st_teff: 3755, st_rad: 0.52, st_mass: 0.54, st_dens: 5.4, st_spectype: "M1 V"
       },
       {
-        id: 'trappist-1-e',
-        pl_name: 'TRAPPIST-1 e',
-        hostname: 'TRAPPIST-1',
-        discovery: { method: 'Transit', year: 2017, facility: 'La Silla Observatory' },
-        measured: {
-          radius_earth: { value: 0.92, err_upper: 0.013, err_lower: -0.012 },
-          mass_earth: { value: 0.692, err_upper: 0.022, err_lower: -0.021 },
-          mass_is_minimum: false,
-          orbital_period_days: { value: 6.101, err_upper: 0.000003, err_lower: -0.000003 },
-          semi_major_axis_au: { value: 0.02925, err_upper: 0.00025, err_lower: -0.00025 },
-          eccentricity: { value: 0.0051, err_upper: 0.0017, err_lower: -0.0016 },
-          eq_temp_k: { value: 251, err_upper: 4, err_lower: -4 },
-          insolation_earth: { value: 0.662, err_upper: 0.023, err_lower: -0.022 },
-          host_star: { spectral_type: 'M8 V', teff_k: 2566, radius_solar: 0.119, mass_solar: 0.0898, distance_pc: 12.43 }
-        }
+        pl_name: "TRAPPIST-1 e",
+        hostname: "TRAPPIST-1",
+        discoverymethod: "Transit",
+        disc_year: 2017,
+        sy_dist: 12.43,
+        pl_rade: 0.920, pl_radeerr1: 0.013, pl_radeerr2: -0.012,
+        pl_bmasse: 0.692, pl_bmasseerr1: 0.022, pl_bmasseerr2: -0.022,
+        pl_bmassprov: "Mass",
+        pl_eqt: 251, pl_eqterr1: 5, pl_eqterr2: -5,
+        pl_insol: 0.646,
+        pl_orbper: 6.101013,
+        pl_orbsmax: 0.02925,
+        pl_orbeccen: 0.0051,
+        pl_dens: 4.90,
+        st_teff: 2566, st_rad: 0.1192, st_mass: 0.0898, st_dens: 74.5, st_spectype: "M8 V"
       },
       {
-        id: 'k2-18-b',
-        pl_name: 'K2-18 b',
-        hostname: 'K2-18',
-        discovery: { method: 'Transit', year: 2015, facility: 'Kepler' },
-        measured: {
-          radius_earth: { value: 2.61, err_upper: 0.087, err_lower: -0.087 },
-          mass_earth: { value: 8.63, err_upper: 1.35, err_lower: -1.35 },
-          mass_is_minimum: false,
-          orbital_period_days: { value: 32.94, err_upper: 0.002, err_lower: -0.002 },
-          semi_major_axis_au: { value: 0.1491, err_upper: 0.006, err_lower: -0.006 },
-          eccentricity: { value: 0.2, err_upper: 0.08, err_lower: -0.08 },
-          eq_temp_k: { value: 265, err_upper: 12, err_lower: -12 },
-          insolation_earth: { value: 1.04, err_upper: 0.12, err_lower: -0.11 },
-          host_star: { spectral_type: 'M2.5 V', teff_k: 3457, radius_solar: 0.4445, mass_solar: 0.495, distance_pc: 38.01 }
-        }
+        pl_name: "Proxima Cen b",
+        hostname: "Proxima Cen",
+        discoverymethod: "Radial Velocity",
+        disc_year: 2016,
+        sy_dist: 1.301,
+        pl_rade: 1.03, pl_radeerr1: 0.15, pl_radeerr2: -0.15,
+        pl_bmasse: 1.07, pl_bmasseerr1: 0.06, pl_bmasseerr2: -0.06,
+        pl_bmassprov: "Msini",
+        pl_eqt: 234, pl_eqterr1: 14, pl_eqterr2: -14,
+        pl_insol: 0.65,
+        pl_orbper: 11.186,
+        pl_orbsmax: 0.04856,
+        pl_orbeccen: 0.02,
+        pl_dens: null,
+        st_teff: 3042, st_rad: 0.154, st_mass: 0.122, st_dens: 47.0, st_spectype: "M5.5 V"
       },
       {
-        id: '55-cnc-e',
-        pl_name: '55 Cnc e',
-        hostname: '55 Cnc',
-        discovery: { method: 'Radial Velocity', year: 2004, facility: 'Lick Observatory' },
-        measured: {
-          radius_earth: { value: 1.947, err_upper: 0.024, err_lower: -0.024 },
-          mass_earth: { value: 7.99, err_upper: 0.32, err_lower: -0.33 },
-          mass_is_minimum: false,
-          orbital_period_days: { value: 0.736547, err_upper: 0.000001, err_lower: -0.000001 },
-          semi_major_axis_au: { value: 0.01544, err_upper: 0.00005, err_lower: -0.00005 },
-          eccentricity: { value: 0.05, err_upper: 0.03, err_lower: -0.03 },
-          eq_temp_k: { value: 1958, err_upper: 28, err_lower: -28 },
-          insolation_earth: { value: 3820, err_upper: 210, err_lower: -195 },
-          host_star: { spectral_type: 'G8 V', teff_k: 5196, radius_solar: 0.943, mass_solar: 0.905, distance_pc: 12.59 }
-        }
+        pl_name: "55 Cnc e",
+        hostname: "55 Cnc",
+        discoverymethod: "Radial Velocity",
+        disc_year: 2004,
+        sy_dist: 12.59,
+        pl_rade: 1.875, pl_radeerr1: 0.029, pl_radeerr2: -0.029,
+        pl_bmasse: 7.99, pl_bmasseerr1: 0.32, pl_bmasseerr2: -0.33,
+        pl_bmassprov: "Mass",
+        pl_eqt: 1958, pl_eqterr1: 35, pl_eqterr2: -35,
+        pl_insol: 2450.0,
+        pl_orbper: 0.7365474,
+        pl_orbsmax: 0.01544,
+        pl_orbeccen: 0.05,
+        pl_dens: 6.66,
+        st_teff: 5172, st_rad: 0.943, st_mass: 0.905, st_dens: 1.52, st_spectype: "G8 V"
       },
       {
-        id: 'hd-189733-b',
-        pl_name: 'HD 189733 b',
-        hostname: 'HD 189733',
-        discovery: { method: 'Radial Velocity', year: 2005, facility: 'Haute-Provence Observatory' },
-        measured: {
-          radius_earth: { value: 12.78, err_upper: 0.22, err_lower: -0.22 },
-          mass_earth: { value: 362.0, err_upper: 11.0, err_lower: -11.0 },
-          mass_is_minimum: false,
-          orbital_period_days: { value: 2.218575, err_upper: 0.000001, err_lower: -0.000001 },
-          semi_major_axis_au: { value: 0.0312, err_upper: 0.0004, err_lower: -0.0004 },
-          eccentricity: { value: 0.004, err_upper: 0.002, err_lower: -0.002 },
-          eq_temp_k: { value: 1209, err_upper: 16, err_lower: -16 },
-          insolation_earth: { value: 394, err_upper: 18, err_lower: -18 },
-          host_star: { spectral_type: 'K1.5 V', teff_k: 4875, radius_solar: 0.756, mass_solar: 0.806, distance_pc: 19.78 }
-        }
+        pl_name: "HD 209458 b",
+        hostname: "HD 209458",
+        discoverymethod: "Transit",
+        disc_year: 1999,
+        sy_dist: 48.3,
+        pl_rade: 15.58, pl_radeerr1: 0.22, pl_radeerr2: -0.22,
+        pl_bmasse: 232.0, pl_bmasseerr1: 7.0, pl_bmasseerr2: -7.0,
+        pl_bmassprov: "Mass",
+        pl_eqt: 1459, pl_eqterr1: 12, pl_eqterr2: -12,
+        pl_insol: 755.0,
+        pl_orbper: 3.5247486,
+        pl_orbsmax: 0.04707,
+        pl_orbeccen: 0.01,
+        pl_dens: 0.338,
+        st_teff: 6091, st_rad: 1.19, st_mass: 1.12, st_dens: 0.93, st_spectype: "G0 V"
       },
       {
-        id: 'wasp-121-b',
-        pl_name: 'WASP-121 b',
-        hostname: 'WASP-121',
-        discovery: { method: 'Transit', year: 2015, facility: 'WASP-South' },
-        measured: {
-          radius_earth: { value: 20.34, err_upper: 0.34, err_lower: -0.34 },
-          mass_earth: { value: 376.0, err_upper: 22.0, err_lower: -22.0 },
-          mass_is_minimum: false,
-          orbital_period_days: { value: 1.274925, err_upper: 0.000001, err_lower: -0.000001 },
-          semi_major_axis_au: { value: 0.02544, err_upper: 0.0003, err_lower: -0.0003 },
-          eccentricity: { value: 0.0, err_upper: null, err_lower: null },
-          eq_temp_k: { value: 2358, err_upper: 52, err_lower: -52 },
-          insolation_earth: { value: 5720, err_upper: 480, err_lower: -450 },
-          host_star: { spectral_type: 'F6 V', teff_k: 6459, radius_solar: 1.458, mass_solar: 1.353, distance_pc: 270.0 }
-        }
+        pl_name: "HD 80606 b",
+        hostname: "HD 80606",
+        discoverymethod: "Radial Velocity",
+        disc_year: 2001,
+        sy_dist: 66.6,
+        pl_rade: 11.55, pl_radeerr1: 0.34, pl_radeerr2: -0.34,
+        pl_bmasse: 1392.0, pl_bmasseerr1: 48.0, pl_bmasseerr2: -48.0,
+        pl_bmassprov: "Mass",
+        pl_eqt: 405, pl_eqterr1: 25, pl_eqterr2: -25,
+        pl_insol: 4.5,
+        pl_orbper: 111.4367,
+        pl_orbsmax: 0.4565,
+        pl_orbeccen: 0.93226,
+        pl_dens: 4.98,
+        st_teff: 5561, st_rad: 1.037, st_mass: 1.018, st_dens: 1.28, st_spectype: "G5"
+      },
+      {
+        pl_name: "WASP-12 b",
+        hostname: "WASP-12",
+        discoverymethod: "Transit",
+        disc_year: 2008,
+        sy_dist: 432.0,
+        pl_rade: 21.71, pl_radeerr1: 0.62, pl_radeerr2: -0.62,
+        pl_bmasse: 467.0, pl_bmasseerr1: 22.0, pl_bmasseerr2: -22.0,
+        pl_bmassprov: "Mass",
+        pl_eqt: 2593, pl_eqterr1: 57, pl_eqterr2: -57,
+        pl_insol: 7500.0,
+        pl_orbper: 1.09142,
+        pl_orbsmax: 0.0234,
+        pl_orbeccen: 0.0447,
+        pl_dens: 0.25,
+        st_teff: 6360, st_rad: 1.657, st_mass: 1.434, st_dens: 0.44, st_spectype: "G0"
+      },
+      {
+        pl_name: "K2-18 b",
+        hostname: "K2-18",
+        discoverymethod: "Transit",
+        disc_year: 2015,
+        sy_dist: 38.07,
+        pl_rade: 2.61, pl_radeerr1: 0.087, pl_radeerr2: -0.087,
+        pl_bmasse: 8.63, pl_bmasseerr1: 1.35, pl_bmasseerr2: -1.35,
+        pl_bmassprov: "Mass",
+        pl_eqt: 255, pl_eqterr1: 15, pl_eqterr2: -15,
+        pl_insol: 0.94,
+        pl_orbper: 32.940045,
+        pl_orbsmax: 0.1591,
+        pl_orbeccen: 0.09,
+        pl_dens: 2.67,
+        st_teff: 3457, st_rad: 0.4445, st_mass: 0.495, st_dens: 7.9, st_spectype: "M2.5 V"
+      },
+      {
+        pl_name: "GJ 1214 b",
+        hostname: "GJ 1214",
+        discoverymethod: "Transit",
+        disc_year: 2009,
+        sy_dist: 14.65,
+        pl_rade: 2.742, pl_radeerr1: 0.053, pl_radeerr2: -0.053,
+        pl_bmasse: 8.17, pl_bmasseerr1: 0.43, pl_bmasseerr2: -0.43,
+        pl_bmassprov: "Mass",
+        pl_eqt: 596, pl_eqterr1: 19, pl_eqterr2: -19,
+        pl_insol: 16.4,
+        pl_orbper: 1.5804043,
+        pl_orbsmax: 0.0149,
+        pl_orbeccen: 0.063,
+        pl_dens: 2.20,
+        st_teff: 3250, st_rad: 0.215, st_mass: 0.178, st_dens: 25.2, st_spectype: "M4.5 V"
+      },
+      {
+        pl_name: "HR 8799 e",
+        hostname: "HR 8799",
+        discoverymethod: "Imaging",
+        disc_year: 2010,
+        sy_dist: 40.88,
+        pl_rade: 13.1, pl_radeerr1: 1.2, pl_radeerr2: -1.2,
+        pl_bmasse: 3178.0, pl_bmasseerr1: 635.0, pl_bmasseerr2: -635.0,
+        pl_bmassprov: "Mass",
+        pl_eqt: 1150, pl_eqterr1: 50, pl_eqterr2: -50,
+        pl_insol: null,
+        pl_orbper: 16425.0,
+        pl_orbsmax: 16.4,
+        pl_orbeccen: 0.15,
+        pl_dens: 7.8,
+        st_teff: 7430, st_rad: 1.44, st_mass: 1.47, st_dens: 0.69, st_spectype: "A5 V"
       }
     ];
 
     // =========================================================================
-    // UTILITIES & ASTROPHYSICS ENGINE
+    // 3. DATA NORMALIZATION & ASTROPHYSICAL ENGINE
     // =========================================================================
-    function safeNumber(val, fallback = null) {
-      if (val === null || val === undefined || val === '') return fallback;
+    let EXOPLANETS = [];
+    let filteredPlanets = [];
+    let activePlanet = null;
+
+    function safeNum(val) {
+      if (val === null || val === undefined || val === '') return null;
       const n = Number(val);
-      return Number.isFinite(n) ? n : fallback;
+      return Number.isFinite(n) ? n : null;
     }
 
-    function normalizeMetricObj(raw, fallbackVal = null, defaultErr = null) {
-      if (raw !== null && typeof raw === 'object' && !Array.isArray(raw)) {
-        const v = safeNumber(raw.value, fallbackVal);
-        if (v === null) return null;
-        return {
-          value: v,
-          err_upper: safeNumber(raw.err_upper, defaultErr),
-          err_lower: safeNumber(raw.err_lower, defaultErr !== null ? -Math.abs(defaultErr) : null)
-        };
-      }
-      const v = safeNumber(raw, fallbackVal);
-      if (v === null) return null;
+    function normalizeRecord(raw) {
+      // Support both flat pscomppars JSON and nested { measured, future, visual } schema
+      const m = raw.measured ? raw.measured : raw;
+      const name = raw.pl_name || raw.name || m.pl_name || 'Unknown Exoplanet';
+      const hostname = raw.hostname || m.hostname || name.replace(/\s+[b-z]$/i, '');
+
+      const rade = safeNum(m.pl_rade?.value ?? m.pl_rade);
+      const radeErr1 = safeNum(m.pl_rade?.err_upper ?? m.pl_radeerr1);
+      const radeErr2 = safeNum(m.pl_rade?.err_lower ?? m.pl_radeerr2);
+
+      const bmasse = safeNum(m.pl_bmasse?.value ?? m.pl_bmasse);
+      const bmasseErr1 = safeNum(m.pl_bmasse?.err_upper ?? m.pl_bmasseerr1);
+      const bmasseErr2 = safeNum(m.pl_bmasse?.err_lower ?? m.pl_bmasseerr2);
+      const massProv = m.pl_bmassprov || (m.mass_is_minimum ? 'Msini' : 'Mass');
+      const massIsMin = String(massProv).toLowerCase().includes('msini');
+
+      const eqt = safeNum(m.pl_eqt?.value ?? m.pl_eqt);
+      const eqtErr1 = safeNum(m.pl_eqt?.err_upper ?? m.pl_eqterr1);
+      const eqtErr2 = safeNum(m.pl_eqt?.err_lower ?? m.pl_eqterr2);
+
+      const insol = safeNum(m.pl_insol?.value ?? m.pl_insol);
+      const orbper = safeNum(m.pl_orbper?.value ?? m.pl_orbper);
+      const orbsmax = safeNum(m.pl_orbsmax?.value ?? m.pl_orbsmax);
+      const orbeccen = safeNum(m.pl_orbeccen?.value ?? m.pl_orbeccen);
+      const plDens = safeNum(m.pl_dens?.value ?? m.pl_dens);
+
+      const stTeff = safeNum(m.st_teff?.value ?? m.st_teff);
+      const stRad = safeNum(m.st_rad?.value ?? m.st_rad);
+      const stMass = safeNum(m.st_mass?.value ?? m.st_mass);
+      const stDens = safeNum(m.st_dens?.value ?? m.st_dens);
+      const stSpec = m.st_spectype || raw.st_spectype || '';
+      const syDist = safeNum(m.sy_dist?.value ?? m.sy_dist);
+      const discMethod = m.discoverymethod || raw.discoverymethod || 'Unknown';
+      const discYear = safeNum(m.disc_year ?? raw.disc_year);
+
       return {
-        value: v,
-        err_upper: defaultErr,
-        err_lower: defaultErr !== null ? -Math.abs(defaultErr) : null
+        pl_name: name,
+        hostname,
+        discoverymethod: discMethod,
+        disc_year: discYear,
+        sy_dist: syDist,
+        pl_rade: rade,
+        pl_radeerr1: radeErr1,
+        pl_radeerr2: radeErr2,
+        pl_bmasse: bmasse,
+        pl_bmasseerr1: bmasseErr1,
+        pl_bmasseerr2: bmasseErr2,
+        pl_bmassprov: massProv,
+        mass_is_minimum: massIsMin,
+        pl_eqt: eqt,
+        pl_eqterr1: eqtErr1,
+        pl_eqterr2: eqtErr2,
+        pl_insol: insol,
+        pl_orbper: orbper,
+        pl_orbsmax: orbsmax,
+        pl_orbeccen: orbeccen !== null ? Math.min(0.98, Math.max(0, orbeccen)) : 0,
+        pl_dens: plDens,
+        st_teff: stTeff,
+        st_rad: stRad,
+        st_mass: stMass,
+        st_dens: stDens,
+        st_spectype: stSpec
       };
     }
 
-    function kelvinToHex(teff) {
-      const t = safeNumber(teff, 5772);
-      if (t <= 0) return '#FFF4E8';
-      const temp = Math.max(1800, Math.min(15000, t)) / 100;
-      let r, g, b;
-      if (temp <= 66) {
-        r = 255;
-        g = Math.max(0, Math.min(255, 99.4708025861 * Math.log(Math.max(temp, 1)) - 161.1195681661));
-        b = temp <= 19 ? 0 : Math.max(0, Math.min(255, 138.5177312231 * Math.log(Math.max(temp - 10, 1)) - 305.0447927307));
-      } else {
-        r = Math.max(0, Math.min(255, 329.698727446 * Math.pow(temp - 60, -0.1332047592)));
-        g = Math.max(0, Math.min(255, 288.1221695283 * Math.pow(temp - 60, -0.0755148492)));
-        b = 255;
-      }
-      const toHex = (n) => Math.round(n).toString(16).padStart(2, '0').toUpperCase();
-      return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
-    }
+    function computeAstrophysics(p) {
+      const r = p.pl_rade;
+      const m = p.pl_bmasse;
+      const e = p.pl_orbeccen || 0;
+      const a = p.pl_orbsmax;
 
-    function computeAstrophysics(measured, rawItem = {}) {
-      const rObj = measured.radius_earth;
-      const mObj = measured.mass_earth;
-      const smaObj = measured.semi_major_axis_au;
-      const star = measured.host_star;
-      const isMinMass = Boolean(measured.mass_is_minimum);
-
-      const r = rObj ? rObj.value : null;
-      const rSig = rObj ? Math.max(Math.abs(rObj.err_upper || 0), Math.abs(rObj.err_lower || 0)) : 0;
-      const rFrac = r && r > 0 ? rSig / r : 0;
-
-      const m = mObj ? mObj.value : null;
-      const mSig = mObj ? Math.max(Math.abs(mObj.err_upper || 0), Math.abs(mObj.err_lower || 0)) : 0;
-      const mFrac = m && m > 0 ? mSig / m : 0;
-
-      let eqTemp = measured.eq_temp_k;
-      let eqTempDerived = false;
-      if ((!eqTemp || eqTemp.value === null) && star.teff_k && star.radius_solar && smaObj && smaObj.value > 0) {
-        const rStarAu = star.radius_solar * IAU.R_SUN_AU;
-        eqTemp = { value: Math.round(star.teff_k * Math.sqrt(rStarAu / (2.0 * smaObj.value))), err_upper: null, err_lower: null };
-        eqTempDerived = true;
-      } else if (!eqTemp) {
-        eqTemp = { value: 288, err_upper: null, err_lower: null };
-        eqTempDerived = true;
+      // Radius regime classification
+      let regime = 'UNKNOWN';
+      let regimeKey = 'unknown';
+      if (r !== null) {
+        if (r < 1.6) {
+          regime = 'TERRESTRIAL / SUPER-EARTH';
+          regimeKey = 'rocky';
+        } else if (r <= 4.0) {
+          regime = 'SUB-NEPTUNE / VOLATILE';
+          regimeKey = 'subnep';
+        } else {
+          regime = 'GAS / ICE GIANT';
+          regimeKey = 'giant';
+        }
       }
 
-      let insol = measured.insolation_earth;
+      // Equilibrium temperature (measured or zero-albedo blackbody derived fallback)
+      let teq = p.pl_eqt;
+      let teqDerived = false;
+      if (teq === null && p.st_teff !== null && p.st_rad !== null && a !== null && a > 0) {
+        const rStarAU = p.st_rad * IAU.R_SUN_IN_AU;
+        teq = p.st_teff * Math.sqrt(rStarAU / (2.0 * a));
+        teqDerived = true;
+      }
+
+      // Insolation flux S / S_earth (measured or derived)
+      let insol = p.pl_insol;
       let insolDerived = false;
-      if ((!insol || insol.value === null) && star.teff_k && star.radius_solar && smaObj && smaObj.value > 0) {
-        const sCalc = Math.pow(star.radius_solar, 2) * Math.pow(star.teff_k / IAU.T_SUN_K, 4) / Math.pow(smaObj.value, 2);
-        insol = { value: Number(sCalc.toFixed(3)), err_upper: null, err_lower: null };
+      if (insol === null && p.st_teff !== null && p.st_rad !== null && a !== null && a > 0) {
+        insol = Math.pow(p.st_rad, 2) * Math.pow(p.st_teff / IAU.T_SUN_K, 4) / Math.pow(a, 2);
         insolDerived = true;
       }
 
-      let surfaceGravityG = null;
-      let surfaceGravityErr = null;
+      // Surface gravity g / g_earth = M / R^2 with propagated 1-sigma uncertainty
+      let surfGrav = null;
+      let surfGravErr = null;
       if (m !== null && r !== null && r > 0) {
-        surfaceGravityG = m / (r * r);
-        if (mFrac > 0 || rFrac > 0) {
-          surfaceGravityErr = surfaceGravityG * Math.sqrt(Math.pow(mFrac, 2) + Math.pow(2 * rFrac, 2));
+        surfGrav = m / (r * r);
+        const sigM = Math.max(Math.abs(p.pl_bmasseerr1 || 0), Math.abs(p.pl_bmasseerr2 || 0));
+        const sigR = Math.max(Math.abs(p.pl_radeerr1 || 0), Math.abs(p.pl_radeerr2 || 0));
+        if (sigM > 0 || sigR > 0) {
+          const frac = Math.sqrt(Math.pow(sigM / m, 2) + Math.pow((2 * sigR) / r, 2));
+          surfGravErr = surfGrav * frac;
         }
       }
 
-      const rawDens = normalizeMetricObj(measured.density_gcm3 !== undefined ? measured.density_gcm3 : rawItem.pl_dens, null, null);
-      let densityGcm3 = rawDens ? rawDens.value : null;
-      let densityErr = rawDens ? Math.max(Math.abs(rawDens.err_upper || 0), Math.abs(rawDens.err_lower || 0)) : null;
+      // Bulk density (measured pl_dens or derived rho_earth * M / R^3)
+      let density = p.pl_dens;
       let densityDerived = false;
-      if (densityGcm3 === null && m !== null && r !== null && r > 0) {
-        densityGcm3 = IAU.RHO_EARTH_GCM3 * (m / Math.pow(r, 3));
+      let densityErr = null;
+      if (density === null && m !== null && r !== null && r > 0) {
+        density = IAU.RHO_EARTH_GCC * (m / Math.pow(r, 3));
         densityDerived = true;
-        if (mFrac > 0 || rFrac > 0) {
-          densityErr = densityGcm3 * Math.sqrt(Math.pow(mFrac, 2) + Math.pow(3 * rFrac, 2));
+        const sigM = Math.max(Math.abs(p.pl_bmasseerr1 || 0), Math.abs(p.pl_bmasseerr2 || 0));
+        const sigR = Math.max(Math.abs(p.pl_radeerr1 || 0), Math.abs(p.pl_radeerr2 || 0));
+        if (sigM > 0 || sigR > 0) {
+          const frac = Math.sqrt(Math.pow(sigM / m, 2) + Math.pow((3 * sigR) / r, 2));
+          densityErr = density * frac;
         }
       }
 
-      let escapeVelKms = null;
+      // Escape velocity v_esc = v_esc_earth * sqrt(M / R)
+      let vEsc = null;
       if (m !== null && r !== null && r > 0) {
-        escapeVelKms = IAU.V_ESC_EARTH_KMS * Math.sqrt(m / r);
+        vEsc = IAU.V_ESC_EARTH_KMS * Math.sqrt(m / r);
       }
 
-      const rhoStarGcm3 = safeNumber(star.density_gcm3, null) ||
-        (star.mass_solar && star.radius_solar > 0 ? IAU.RHO_SUN_GCM3 * (star.mass_solar / Math.pow(star.radius_solar, 3)) : IAU.RHO_SUN_GCM3);
-      const effPlanetRho = densityGcm3 || (r !== null && r < 2.0 ? 5.2 : 1.3);
-      let rocheFluidAu = null;
-      let rocheRatio = null;
-      if (star.radius_solar > 0 && effPlanetRho > 0) {
-        const rStarAu = star.radius_solar * IAU.R_SUN_AU;
-        rocheFluidAu = 2.44 * rStarAu * Math.pow(rhoStarGcm3 / effPlanetRho, 1.0 / 3.0);
-        if (smaObj && smaObj.value > 0) {
-          rocheRatio = rocheFluidAu / smaObj.value;
+      // Fluid Roche limit d_roche = 2.44 * R_star * (rho_star / rho_p)^(1/3) in AU
+      let rocheAU = null;
+      let periastronAU = a !== null ? a * (1 - e) : null;
+      let rocheRatio = null; // periastron / d_roche (< 1.0 means inside fluid Roche limit)
+      let rhoStar = p.st_dens;
+      if (rhoStar === null && p.st_mass !== null && p.st_rad !== null && p.st_rad > 0) {
+        // Solar mean density ~ 1.408 g/cm^3
+        rhoStar = 1.408 * (p.st_mass / Math.pow(p.st_rad, 3));
+      }
+      if (p.st_rad !== null && rhoStar !== null && density !== null && density > 0) {
+        const rStarAU = p.st_rad * IAU.R_SUN_IN_AU;
+        rocheAU = 2.44 * rStarAU * Math.cbrt(rhoStar / density);
+        if (periastronAU !== null && rocheAU > 0) {
+          rocheRatio = periastronAU / rocheAU;
         }
       }
 
       return {
-        eq_temp: eqTemp,
-        eq_temp_derived: eqTempDerived,
-        insolation: insol,
-        insolation_derived: insolDerived,
-        surface_gravity_g: surfaceGravityG,
-        surface_gravity_err: surfaceGravityErr,
-        density_gcm3: densityGcm3,
-        density_err: densityErr,
-        density_derived: densityDerived,
-        escape_vel_kms: escapeVelKms,
-        roche_fluid_au: rocheFluidAu,
-        roche_ratio: rocheRatio,
-        is_lower_limit: isMinMass
+        regime,
+        regimeKey,
+        teq,
+        teqDerived,
+        insol,
+        insolDerived,
+        surfGrav,
+        surfGravErr,
+        density,
+        densityDerived,
+        densityErr,
+        vEsc,
+        rocheAU,
+        periastronAU,
+        rocheRatio
       };
     }
 
-    function solveKeplerEquation(M, e) {
-      const ecc = Math.max(0, Math.min(0.95, e || 0));
-      let E = ecc > 0.8 ? Math.PI : M;
-      for (let i = 0; i < 5; i++) {
-        const f = E - ecc * Math.sin(E) - M;
-        const fp = 1 - ecc * Math.cos(E);
-        E -= f / Math.max(1e-6, fp);
-      }
-      return E;
-    }
-
-    function deriveVisual(rVal, tVal, teff, rawVis = {}) {
-      let planetClass = rawVis.planet_class || 'Terrestrial';
-      let shaderPreset = rawVis.shader_preset || 'rocky_temperate';
-      let renderScale = safeNumber(rawVis.render_scale, null);
-
-      if (!rawVis.planet_class && rVal !== null) {
-        if (rVal < 1.25) {
-          planetClass = 'Terrestrial';
-          shaderPreset = 'rocky_temperate';
-        } else if (rVal < 2.0) {
-          planetClass = 'Super-Earth';
-          shaderPreset = (tVal && tVal >= 1400) ? 'lava_world' : 'rocky_temperate';
-        } else if (rVal < 4.0) {
-          planetClass = 'Sub-Neptune';
-          shaderPreset = 'sub_neptune_haze';
-        } else {
-          planetClass = 'Gas Giant';
-          shaderPreset = (tVal && tVal >= 1500) ? 'gas_giant_ultrahot' : 'gas_giant_banded';
-        }
-      }
-
-      if (renderScale === null) {
-        const rv = Math.max(0.2, rVal || 1.0);
-        renderScale = rv < 1.25
-          ? Math.max(0.5, Math.min(2.0, 0.55 + rv * 0.45))
-          : rv < 4.0
-            ? Math.max(0.85, Math.min(2.8, 0.75 + rv * 0.3))
-            : Math.max(1.3, Math.min(3.8, 1.15 + Math.log10(rv + 1) * 1.55));
-      }
-
-      let thermalRegime = rawVis.thermal_regime || 'Temperate';
-      let palette = Array.isArray(rawVis.palette) && rawVis.palette.length >= 4
-        ? rawVis.palette
-        : ['#172554', '#334155', '#64748b', '#cbd5e1'];
-      let glow = safeNumber(rawVis.atmosphere_intensity, 0.58);
-
-      if (!rawVis.thermal_regime && tVal !== null) {
-        if (tVal < 200) {
-          thermalRegime = 'Cryo';
-          palette = ['#1e293b', '#475569', '#bae6fd', '#f8fafc'];
-          glow = 0.45;
-        } else if (tVal <= 350) {
-          thermalRegime = 'Temperate';
-          palette = ['#172554', '#334155', '#64748b', '#cbd5e1'];
-          glow = 0.58;
-        } else if (tVal <= 1400) {
-          thermalRegime = 'Torrid';
-          palette = ['#451a03', '#b45309', '#f59e0b', '#fef3c7'];
-          glow = 0.74;
-        } else {
-          thermalRegime = 'Ultra-Hot';
-          palette = ['#2e1065', '#9d174d', '#f43f5e', '#fed7aa'];
-          glow = 0.9;
-        }
-      }
-
-      return {
-        planet_class: planetClass,
-        thermal_regime: thermalRegime,
-        shader_preset: shaderPreset,
-        palette,
-        atmosphere_hex: rawVis.atmosphere_hex || kelvinToHex(teff),
-        atmosphere_intensity: glow,
-        render_scale: renderScale
-      };
-    }
-
-    function normalizePlanetRecord(raw, idx = 0) {
-      const item = raw && typeof raw === 'object' ? raw : {};
-      const m = item.measured && typeof item.measured === 'object' ? item.measured : {};
-      const star = m.host_star && typeof m.host_star === 'object' ? m.host_star : {};
-      const disc = item.discovery && typeof item.discovery === 'object' ? item.discovery : {};
-
-      const rObj = normalizeMetricObj(m.radius_earth !== undefined ? m.radius_earth : item.pl_rade, 1.0, 0.08) || { value: 1.0, err_upper: 0.08, err_lower: -0.08 };
-      const tObj = normalizeMetricObj(m.eq_temp_k !== undefined ? m.eq_temp_k : item.pl_eqt, null, null);
-      const pObj = normalizeMetricObj(m.orbital_period_days !== undefined ? m.orbital_period_days : item.pl_orbper, 10.0, null) || { value: 10.0, err_upper: null, err_lower: null };
-      const smaObj = normalizeMetricObj(m.semi_major_axis_au !== undefined ? m.semi_major_axis_au : item.pl_orbsmax, 0.1, null) || { value: 0.1, err_upper: null, err_lower: null };
-      const massObj = normalizeMetricObj(m.mass_earth !== undefined ? m.mass_earth : item.pl_bmasse, null, null);
-      const insolObj = normalizeMetricObj(m.insolation_earth !== undefined ? m.insolation_earth : item.pl_insol, null, null);
-      const densObj = normalizeMetricObj(m.density_gcm3 !== undefined ? m.density_gcm3 : item.pl_dens, null, null);
-      const eccObj = normalizeMetricObj(m.eccentricity !== undefined ? m.eccentricity : item.pl_orbeccen, 0, null) || { value: 0, err_upper: null, err_lower: null };
-
-      const teff = safeNumber(star.teff_k !== undefined ? star.teff_k : item.st_teff, 5778);
-      const distPc = safeNumber(star.distance_pc !== undefined ? star.distance_pc : item.sy_dist, 0);
-      const radSolar = safeNumber(star.radius_solar !== undefined ? star.radius_solar : item.st_rad, 1.0);
-      const massSolar = safeNumber(star.mass_solar !== undefined ? star.mass_solar : item.st_mass, 1.0);
-      const densStar = safeNumber(star.density_gcm3 !== undefined ? star.density_gcm3 : item.st_dens, null);
-
-      const provStr = String(m.mass_provenance || item.pl_bmassprov || '').toLowerCase();
-      const isMinMass = Boolean(m.mass_is_minimum) || provStr === 'msini' || provStr === 'm*sin(i)';
-
-      const measuredBlock = {
-        radius_earth: rObj,
-        mass_earth: massObj,
-        mass_is_minimum: isMinMass,
-        density_gcm3: densObj,
-        orbital_period_days: pObj,
-        semi_major_axis_au: smaObj,
-        eccentricity: eccObj,
-        eq_temp_k: tObj,
-        insolation_earth: insolObj,
-        host_star: {
-          spectral_type: String(star.spectral_type || item.st_spectype || 'Unknown'),
-          teff_k: teff,
-          radius_solar: radSolar,
-          mass_solar: massSolar,
-          density_gcm3: densStar,
-          distance_pc: distPc
-        }
-      };
-
-      const astro = computeAstrophysics(measuredBlock, item);
-      measuredBlock.eq_temp_k = astro.eq_temp;
-      measuredBlock.insolation_earth = astro.insolation;
-
-      const plName = String(item.pl_name || `Target-${idx + 1}`);
-      const slug = plName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `target-${idx + 1}`;
-
-      return {
-        id: String(item.id || slug),
-        pl_name: plName,
-        hostname: String(item.hostname || 'Unknown Host'),
-        discovery: {
-          method: String(disc.method || item.discoverymethod || 'Transit'),
-          year: safeNumber(disc.year !== undefined ? disc.year : item.disc_year, null),
-          facility: String(disc.facility || item.disc_facility || 'NASA Exoplanet Archive')
-        },
-        measured: measuredBlock,
-        derived: astro,
-        visual: deriveVisual(rObj.value, astro.eq_temp.value, teff, item.visual)
-      };
-    }
-
-    // =========================================================================
-    // APPLICATION STATE & IMMEDIATE DEFAULT PLANET SELECTION
-    // =========================================================================
-    let EXOPLANETS = SAMPLE_EXOPLANETS.map((p, i) => normalizePlanetRecord(p, i));
-
-    function pickDefaultPlanet(list) {
-      if (!Array.isArray(list) || list.length === 0) return null;
-      const preferred = list.find((p) => {
-        const n = (p.pl_name || '').toLowerCase();
-        return n === 'kepler-186 f' || n === 'trappist-1 e';
-      });
-      return preferred || list[0];
-    }
-
-    let currentPlanet = pickDefaultPlanet(EXOPLANETS);
-    let currentFilter = 'ALL';
-    let useCelsius = false;
-    let timeWarpFactor = 10000;
-    let mainMode = 'scanner';
-    let hudFocusActive = false;
-
-    const layers = {
-      grid: true,
-      ecliptic: true,
-      magneto: false,
-      spin: true,
-      pins: true
-    };
-    let ghostScaleMode = 'NONE';
-
-    function updateDatasetSourceBadge(isLive, count) {
-      const badge = document.getElementById('dataset-source-badge');
-      if (!badge) return;
-      if (isLive) {
-        badge.className = 'inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/40';
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>LIVE NASA ARCHIVE [${count.toLocaleString()}]`;
+    // Blackbody temperature to RGB hex for host star light
+    function kelvinToColor(kelvin) {
+      const k = Math.max(1800, Math.min(25000, kelvin || 5772)) / 100.0;
+      let r, g, b;
+      if (k <= 66) {
+        r = 255;
+        g = 99.4708025861 * Math.log(k) - 161.1195681661;
+        b = k <= 19 ? 0 : 138.5177312231 * Math.log(k - 10) - 305.0447927307;
       } else {
-        badge.className = 'inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-400/40';
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>SAMPLE FALLBACK [${count.toLocaleString()}]`;
+        r = 329.698727446 * Math.pow(k - 60, -0.1332047592);
+        g = 288.1221695283 * Math.pow(k - 60, -0.0755148492);
+        b = 255;
       }
-    }
-
-    function formatTemp(kelvin) {
-      const k = safeNumber(kelvin, 288);
-      if (useCelsius) {
-        return `${Math.round(k - 273.15)} \u00b0C`;
-      }
-      return `${Math.round(k).toLocaleString()} K`;
-    }
-
-    function formatUncertainty(metricObj, decimals = 2, unit = '') {
-      if (!metricObj) return '';
-      const up = metricObj.err_upper;
-      const lo = metricObj.err_lower;
-      if (up === null && lo === null) return '';
-      const upAbs = Math.abs(up || 0);
-      const loAbs = Math.abs(lo !== null ? lo : upAbs);
-      if (Math.abs(upAbs - loAbs) < Math.pow(10, -(decimals + 1))) {
-        return `\u00b1${upAbs.toFixed(decimals)}${unit}`;
-      }
-      return `+${upAbs.toFixed(decimals)} / -${loAbs.toFixed(decimals)}${unit}`;
+      const clamp = (v) => Math.max(0, Math.min(255, Math.round(v))) / 255;
+      return new THREE.Color(clamp(r), clamp(g), clamp(b));
     }
 
     // =========================================================================
-    // THREE.JS 3D PROCEDURAL PLANET & HOLOGRAPHIC COMPARATOR ENGINE
+    // 4. THREE.JS SCENE, PROCEDURAL SHADER & HOLOGRAPHIC COMPARATORS
     // =========================================================================
-    let scene = null;
-    let camera = null;
-    let renderer = null;
-    let planetGroup = null;
-    let planetMesh = null;
-    let atmosphereMesh = null;
-    let latLonGridMesh = null;
-    let orbitalRingGroup = null;
-    let phaseSweepPivot = null;
-    let rocheShellMesh = null;
-    let ghostCompareMesh = null;
-    let starfieldFar = null;
-    let starfieldNear = null;
-    let starLight = null;
-    let rimLight = null;
-    let hostStarSprite = null;
+    const viewportEl = document.getElementById('viewport');
+    const scene = new THREE.Scene();
 
-    let isPointerDown = false;
-    let lastPointer = { x: 0, y: 0 };
-    let camAzimuth = 0.35;
-    let camElevation = 0.18;
-    let targetCamAzimuth = 0.35;
-    let targetCamElevation = 0.18;
-    let targetCamZ = 3.55;
-    let targetCamY = 0.08;
-    let maxCamZoom = 7.5;
-    let targetLookAtX = 0;
-    let currentLookAtX = 0;
-    let ghostRightEdgeX = 0;
-    let lastPinchDist = null;
-    let meanAnomaly = 0.65;
-    let currentEllipseGeom = { rx: 1.45, ry: 1.45, focalX: 0 };
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.05, 5000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    viewportEl.appendChild(renderer.domElement);
 
-    const PLANET_GROUP_Y = 0.12;
-    const CAMERA_LOOK_Y = 0.06;
-    const starPosVec = new THREE.Vector3(6.5, 2.2, 4.8);
+    // Subtle deep-space starfield
+    const starGeom = new THREE.BufferGeometry();
+    const starCount = 2400;
+    const starPositions = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const r = 900 + Math.random() * 1400;
+      starPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      starPositions[i * 3 + 1] = r * Math.cos(phi);
+      starPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+    }
+    starGeom.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+    const starMat = new THREE.PointsMaterial({ color: 0x94a3b8, size: 1.4, sizeAttenuation: true, transparent: true, opacity: 0.72 });
+    const starField = new THREE.Points(starGeom, starMat);
+    scene.add(starField);
+
+    // Procedural Exoplanet GLSL Shader
+    const planetUniforms = {
+      uTime: { value: 0 },
+      uStarDir: { value: new THREE.Vector3(1, 0.15, 0.4).normalize() },
+      uStarColor: { value: new THREE.Color(0xfff4e0) },
+      uTeq: { value: 280.0 },
+      uRegime: { value: 0 }, // 0: rocky, 1: sub-neptune, 2: gas giant
+      uSeed: { value: 1.0 }
+    };
 
     const planetVertexShader = `
       varying vec3 vNormalWorld;
-      varying vec3 vPositionLocal;
-      varying vec3 vViewDir;
-
+      varying vec3 vPosLocal;
+      varying vec2 vUv;
       void main() {
-        vPositionLocal = position;
-        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vUv = uv;
+        vPosLocal = position;
         vNormalWorld = normalize(mat3(modelMatrix) * normal);
-        vViewDir = normalize(cameraPosition - worldPos.xyz);
-        gl_Position = projectionMatrix * viewMatrix * worldPos;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `;
 
     const planetFragmentShader = `
       uniform float uTime;
-      uniform vec3 uColorA;
-      uniform vec3 uColorB;
-      uniform vec3 uColorC;
-      uniform vec3 uColorD;
-      uniform vec3 uAtmoColor;
-      uniform float uAtmoIntensity;
-      uniform float uThermalHeat;
-      uniform int uPreset;
       uniform vec3 uStarDir;
+      uniform vec3 uStarColor;
+      uniform float uTeq;
+      uniform int uRegime;
+      uniform float uSeed;
 
       varying vec3 vNormalWorld;
-      varying vec3 vPositionLocal;
-      varying vec3 vViewDir;
+      varying vec3 vPosLocal;
+      varying vec2 vUv;
 
+      // Compact 3D value noise for deterministic surface structure
       float hash(vec3 p) {
         p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
         p *= 17.0;
@@ -1243,1152 +1239,931 @@
       }
 
       float fbm(vec3 p) {
-        float val = 0.0;
-        float amp = 0.5;
+        float v = 0.0;
+        float a = 0.5;
         for (int i = 0; i < 5; i++) {
-          val += amp * noise3D(p);
-          p = p * 2.04 + vec3(0.13, -0.17, 0.21);
-          amp *= 0.5;
+          v += a * noise3D(p);
+          p = p * 2.04 + vec3(1.3, -0.7, 0.9);
+          a *= 0.5;
         }
-        return val;
+        return v;
       }
 
       void main() {
-        vec3 n = normalize(vNormalWorld);
-        vec3 v = normalize(vViewDir);
-        vec3 l = normalize(uStarDir);
-        vec3 p = normalize(vPositionLocal);
+        vec3 N = normalize(vNormalWorld);
+        vec3 L = normalize(uStarDir);
+        float ndotl = dot(N, L);
+        float dayFactor = smoothstep(-0.14, 0.24, ndotl);
 
-        float nBase = fbm(p * 3.4 + vec3(0.0, 0.0, uTime * 0.015));
-        float nDetail = fbm(p * 9.5 - vec3(uTime * 0.02));
-        float h = nBase * 0.72 + nDetail * 0.28;
+        vec3 pSample = normalize(vPosLocal) * 3.2 + vec3(uSeed * 7.13);
+        float n = fbm(pSample);
+        float detail = fbm(pSample * 3.5);
 
-        if (uPreset == 2 || uPreset == 3) {
-          float lat = p.y * 7.5 + fbm(p * 4.5 + vec3(uTime * 0.03, 0.0, 0.0)) * 1.65;
-          float bands = 0.5 + 0.5 * sin(lat * 3.14159);
-          float eddies = fbm(p * 6.0 + vec3(uTime * 0.05, 0.0, 0.0));
-          h = mix(bands, eddies, 0.38);
-        } else if (uPreset == 4) {
-          float rift = abs(fbm(p * 5.2 + vec3(uTime * 0.04)) - 0.5) * 2.0;
-          h = clamp(1.0 - rift * 1.45 + nDetail * 0.25, 0.0, 1.0);
+        vec3 baseColor;
+        if (uRegime == 2) {
+          // Gas / Ice Giant zonal bands
+          float lat = vPosLocal.y * 7.0 + n * 1.8 + sin(uTime * 0.08) * 0.15;
+          float band = 0.5 + 0.5 * sin(lat * 3.14159);
+          vec3 colA = uTeq > 1000.0 ? vec3(0.45, 0.22, 0.14) : (uTeq < 180.0 ? vec3(0.22, 0.45, 0.68) : vec3(0.76, 0.62, 0.44));
+          vec3 colB = uTeq > 1000.0 ? vec3(0.18, 0.10, 0.12) : (uTeq < 180.0 ? vec3(0.45, 0.72, 0.88) : vec3(0.46, 0.34, 0.24));
+          baseColor = mix(colA, colB, band) * (0.85 + 0.3 * detail);
+        } else if (uRegime == 1) {
+          // Sub-Neptune thick H2/He + cloud deck
+          float swirl = fbm(pSample * 1.8 + vec3(0.0, uTime * 0.04, 0.0));
+          vec3 c1 = uTeq > 700.0 ? vec3(0.55, 0.38, 0.32) : vec3(0.18, 0.52, 0.74);
+          vec3 c2 = uTeq > 700.0 ? vec3(0.82, 0.65, 0.52) : vec3(0.62, 0.84, 0.94);
+          baseColor = mix(c1, c2, smoothstep(0.25, 0.78, swirl));
+        } else {
+          // Terrestrial / Super-Earth
+          if (uTeq > 1100.0) {
+            // Lava / silicate magma world
+            float cracks = smoothstep(0.52, 0.68, n * 0.7 + detail * 0.3);
+            vec3 basalt = vec3(0.12, 0.10, 0.11);
+            vec3 magma = vec3(1.0, 0.32, 0.04);
+            baseColor = mix(basalt, magma, cracks);
+          } else if (uTeq >= 200.0 && uTeq <= 340.0) {
+            // Temperate rocky world
+            float ocean = smoothstep(0.46, 0.50, n);
+            vec3 sea = vec3(0.06, 0.24, 0.48);
+            vec3 land = mix(vec3(0.18, 0.38, 0.20), vec3(0.48, 0.42, 0.32), detail);
+            baseColor = mix(sea, land, ocean);
+          } else {
+            // Cold / arid rocky world
+            vec3 regolith = uTeq < 200.0 ? vec3(0.62, 0.74, 0.84) : vec3(0.54, 0.36, 0.24);
+            baseColor = regolith * (0.65 + 0.65 * n);
+          }
         }
 
-        vec3 col12 = mix(uColorA, uColorB, smoothstep(0.18, 0.48, h));
-        vec3 col23 = mix(col12, uColorC, smoothstep(0.45, 0.72, h));
-        vec3 albedo = mix(col23, uColorD, smoothstep(0.70, 0.94, h));
+        // Thermal emission glow on hot dayside & lava cracks
+        float heatGlow = clamp((uTeq - 950.0) / 1600.0, 0.0, 1.0);
+        vec3 thermalEmit = vec3(1.0, 0.28, 0.04) * heatGlow * (0.25 + 0.75 * max(0.0, ndotl)) * detail;
 
-        float ndotl = dot(n, l);
-        float diffuse = smoothstep(-0.18, 0.85, ndotl);
-        float nightSide = smoothstep(0.15, -0.45, ndotl);
-        vec3 thermalGlow = uColorD * nightSide * uThermalHeat * (0.25 + 0.55 * smoothstep(0.55, 0.92, h));
+        // Atmospheric Fresnel rim scattering
+        vec3 V = normalize(cameraPosition - vPosLocal);
+        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+        vec3 atmoColor = (uTeq > 1000.0 ? vec3(1.0, 0.45, 0.2) : vec3(0.32, 0.72, 1.0)) * fresnel * 0.45 * (0.25 + 0.75 * dayFactor);
 
-        float fresnel = pow(1.0 - max(dot(n, v), 0.0), 3.2);
-        vec3 rim = uAtmoColor * fresnel * uAtmoIntensity * (0.35 + 0.65 * max(ndotl, 0.15));
+        vec3 nightAmbient = baseColor * 0.065;
+        vec3 dayLit = baseColor * uStarColor * max(0.0, ndotl) * 1.25;
+        vec3 finalColor = mix(nightAmbient, dayLit, dayFactor) + thermalEmit + atmoColor;
 
-        vec3 finalColor = albedo * (0.14 + 0.96 * diffuse) + thermalGlow + rim;
         gl_FragColor = vec4(finalColor, 1.0);
       }
     `;
 
-    const atmoVertexShader = `
-      varying vec3 vNormalWorld;
-      varying vec3 vViewDir;
-      void main() {
-        vec4 worldPos = modelMatrix * vec4(position, 1.0);
-        vNormalWorld = normalize(mat3(modelMatrix) * normal);
-        vViewDir = normalize(cameraPosition - worldPos.xyz);
-        gl_Position = projectionMatrix * viewMatrix * worldPos;
-      }
-    `;
+    const planetGeo = new THREE.SphereGeometry(1, 64, 64);
+    const planetMat = new THREE.ShaderMaterial({
+      uniforms: planetUniforms,
+      vertexShader: planetVertexShader,
+      fragmentShader: planetFragmentShader
+    });
+    const planetMesh = new THREE.Mesh(planetGeo, planetMat);
+    scene.add(planetMesh);
 
-    const atmoFragmentShader = `
-      uniform vec3 uAtmoColor;
-      uniform float uIntensity;
-      varying vec3 vNormalWorld;
-      varying vec3 vViewDir;
-      void main() {
-        vec3 n = normalize(vNormalWorld);
-        vec3 v = normalize(vViewDir);
-        float rim = pow(clamp(1.0 - abs(dot(n, v)), 0.0, 1.0), 3.6);
-        gl_FragColor = vec4(uAtmoColor, rim * uIntensity * 0.65);
+    // Latitude / Longitude Telemetry Grid Overlay
+    const latLonGroup = new THREE.Group();
+    const gridMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22 });
+    for (let lat = -60; lat <= 60; lat += 30) {
+      const phi = THREE.MathUtils.degToRad(90 - lat);
+      const rRing = Math.sin(phi) * 1.006;
+      const yRing = Math.cos(phi) * 1.006;
+      const pts = [];
+      for (let i = 0; i <= 72; i++) {
+        const theta = (i / 72) * Math.PI * 2;
+        pts.push(new THREE.Vector3(rRing * Math.cos(theta), yRing, rRing * Math.sin(theta)));
       }
-    `;
+      latLonGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), gridMat));
+    }
+    for (let lon = 0; lon < 180; lon += 30) {
+      const rot = THREE.MathUtils.degToRad(lon);
+      const pts = [];
+      for (let i = 0; i <= 72; i++) {
+        const theta = (i / 72) * Math.PI * 2;
+        pts.push(new THREE.Vector3(1.006 * Math.cos(theta) * Math.cos(rot), 1.006 * Math.sin(theta), 1.006 * Math.cos(theta) * Math.sin(rot)));
+      }
+      latLonGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), gridMat));
+    }
+    planetMesh.add(latLonGroup);
 
-    function createStarSpriteTexture() {
-      const canvas = document.createElement('canvas');
-      canvas.width = 128;
-      canvas.height = 128;
-      const ctx = canvas.getContext('2d');
-      const grad = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
-      grad.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
-      grad.addColorStop(0.22, 'rgba(255, 244, 224, 0.85)');
-      grad.addColorStop(0.55, 'rgba(125, 211, 252, 0.22)');
-      grad.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 128, 128);
-      return new THREE.CanvasTexture(canvas);
+    // 1-Sigma Radius Uncertainty Wireframe Shell
+    const sigmaShellMat = new THREE.MeshBasicMaterial({
+      color: 0xf59e0b,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.24
+    });
+    const sigmaShellMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), sigmaShellMat);
+    sigmaShellMesh.visible = false;
+    scene.add(sigmaShellMesh);
+
+    // Fluid Roche Tidal Disruption Boundary Ring
+    const rocheRingMat = new THREE.LineBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.55 });
+    const rocheRingPts = [];
+    for (let i = 0; i <= 96; i++) {
+      const a = (i / 96) * Math.PI * 2;
+      rocheRingPts.push(new THREE.Vector3(Math.cos(a), 0, Math.sin(a)));
+    }
+    const rocheRingLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(rocheRingPts), rocheRingMat);
+    rocheRingLine.visible = false;
+    scene.add(rocheRingLine);
+
+    // Local Orbital Phase Ring & Star Direction Indicator
+    const orbitRingGroup = new THREE.Group();
+    const orbitCirclePts = [];
+    for (let i = 0; i <= 128; i++) {
+      const a = (i / 128) * Math.PI * 2;
+      orbitCirclePts.push(new THREE.Vector3(Math.cos(a), 0, Math.sin(a)));
+    }
+    const orbitRingLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(orbitCirclePts),
+      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28 })
+    );
+    orbitRingGroup.add(orbitRingLine);
+
+    // Sub-stellar vector ray & beacon showing where the host star sits in orbital phase
+    const starBeaconLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 0, 0)]),
+      new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.72 })
+    );
+    orbitRingGroup.add(starBeaconLine);
+
+    const starBeaconDot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfde047 })
+    );
+    orbitRingGroup.add(starBeaconDot);
+    scene.add(orbitRingGroup);
+
+    // Holographic Scale Reference Comparator Sphere (Earth or Jupiter)
+    const compareGroup = new THREE.Group();
+    compareGroup.visible = false;
+    const compareWireMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 32, 24),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b, wireframe: true, transparent: true, opacity: 0.42 })
+    );
+    const compareCoreMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.992, 32, 24),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.08 })
+    );
+    compareGroup.add(compareWireMesh);
+    compareGroup.add(compareCoreMesh);
+    scene.add(compareGroup);
+
+    // =========================================================================
+    // 5. CAMERA ORBIT CONTROLS, DYNAMIC BOUNDING FIT & MIDPOINT CENTERING
+    // =========================================================================
+    const camState = {
+      yaw: 0.52,
+      pitch: 0.28,
+      distance: 4.5,
+      targetDistance: 4.5,
+      minZoom: 1.45,
+      maxZoom: 120.0,
+      targetLookAt: new THREE.Vector3(0, 0, 0),
+      currentLookAt: new THREE.Vector3(0, 0, 0),
+      planetVisualRadius: 1.0,
+      sigmaVisualRadius: 1.08,
+      orbitRingRadius: 2.2,
+      rocheVisualRadius: 2.8,
+      compareMode: 'none', // 'none' | 'earth' | 'jupiter'
+      compareRadius: 1.0,
+      compareOffsetX: 0.0
+    };
+
+    function computeSceneBoundingRadius() {
+      let rBound = camState.planetVisualRadius;
+      if (sigmaShellMesh.visible) {
+        rBound = Math.max(rBound, camState.sigmaVisualRadius);
+      }
+      if (orbitRingGroup.visible) {
+        rBound = Math.max(rBound, camState.orbitRingRadius);
+      }
+      if (rocheRingLine.visible) {
+        rBound = Math.max(rBound, camState.rocheVisualRadius);
+      }
+      if (camState.compareMode !== 'none' && compareGroup.visible) {
+        // Rightmost edge of comparator sphere + left edge of exoplanet
+        const rightEdge = camState.compareOffsetX + camState.compareRadius;
+        const leftEdge = -camState.planetVisualRadius;
+        const spanRadius = (rightEdge - leftEdge) * 0.5;
+        rBound = Math.max(rBound, spanRadius, camState.compareRadius);
+      }
+      return Math.max(0.5, rBound);
     }
 
-    function initThreeScene() {
-      const container = document.getElementById('three-viewport');
-      if (!container || typeof THREE === 'undefined') return;
+    function computeIdealFitDistance(rBound) {
+      const fovRad = THREE.MathUtils.degToRad(camera.fov);
+      const halfSin = Math.sin(fovRad * 0.5);
+      const aspectFactor = camera.aspect < 1 ? (1 / camera.aspect) : 1.0;
+      return (rBound / halfSin) * 1.32 * aspectFactor;
+    }
 
-      try {
-        scene = new THREE.Scene();
-        scene.fog = new THREE.FogExp2(0x03050a, 0.012);
+    function updateCameraBoundsAndFit(snapToIdeal = false) {
+      const rP = camState.planetVisualRadius;
+      camState.minZoom = Math.max(0.35, rP * 1.32);
 
-        const w = container.clientWidth || window.innerWidth;
-        const h = container.clientHeight || window.innerHeight;
-        camera = new THREE.PerspectiveCamera(42, w / Math.max(1, h), 0.1, 260);
-        updateCameraFromSpherical(true);
+      const scaleCallout = document.getElementById('scaleCallout');
+      if (camState.compareMode !== 'none' && activePlanet) {
+        const refRadiusEarth = camState.compareMode === 'earth' ? 1.0 : IAU.R_JUP_IN_EARTH;
+        const plRadiusEarth = activePlanet.pl_rade || 1.0;
+        const ratio = refRadiusEarth / plRadiusEarth;
+        const rComp = rP * ratio;
 
-        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-        renderer.setSize(w, h);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.15;
-        container.innerHTML = '';
-        container.appendChild(renderer.domElement);
+        camState.compareRadius = rComp;
+        const gap = Math.max(rP, rComp) * 0.42 + 0.35;
+        camState.compareOffsetX = rP + gap + rComp;
 
-        const ambient = new THREE.AmbientLight(0x94a3b8, 0.45);
-        scene.add(ambient);
+        compareGroup.visible = true;
+        compareGroup.scale.set(rComp, rComp, rComp);
+        compareGroup.position.set(camState.compareOffsetX, 0, 0);
 
-        starLight = new THREE.DirectionalLight(0xffedd5, 2.3);
-        starLight.position.copy(starPosVec);
-        scene.add(starLight);
+        const label = camState.compareMode === 'earth' ? 'EARTH (1.00 R⊕)' : 'JUPITER (11.209 R⊕)';
+        const relStr = plRadiusEarth >= refRadiusEarth
+          ? `${(plRadiusEarth / refRadiusEarth).toFixed(2)}× LARGER THAN ${camState.compareMode.toUpperCase()}`
+          : `${(refRadiusEarth / plRadiusEarth).toFixed(2)}× SMALLER THAN ${camState.compareMode.toUpperCase()}`;
+        scaleCallout.textContent = `SCALE COMPARATOR: ${activePlanet.pl_name.toUpperCase()} (${plRadiusEarth.toFixed(2)} R⊕) VS ${label} — ${relStr}`;
+        scaleCallout.style.display = 'block';
+      } else {
+        compareGroup.visible = false;
+        camState.compareOffsetX = 0;
+        scaleCallout.style.display = 'none';
+      }
 
-        rimLight = new THREE.DirectionalLight(0x38bdf8, 0.65);
-        rimLight.position.set(-5, -2.5, -4);
-        scene.add(rimLight);
+      const rBound = computeSceneBoundingRadius();
+      const idealDist = computeIdealFitDistance(rBound);
+      // Generous zoom-out ceiling whether or not a comparator is active
+      camState.maxZoom = Math.max(idealDist * 4.5, rBound * 12.0, 28.0);
 
-        const starSpriteMat = new THREE.SpriteMaterial({
-          map: createStarSpriteTexture(),
-          color: 0xffedd5,
-          transparent: true,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false
-        });
-        hostStarSprite = new THREE.Sprite(starSpriteMat);
-        hostStarSprite.position.copy(starPosVec).normalize().multiplyScalar(28);
-        hostStarSprite.scale.set(7.5, 7.5, 1);
-        scene.add(hostStarSprite);
+      if (snapToIdeal) {
+        camState.targetDistance = Math.min(camState.maxZoom, Math.max(camState.minZoom, idealDist));
+      } else {
+        camState.targetDistance = Math.min(camState.maxZoom, Math.max(camState.minZoom, camState.targetDistance));
+      }
+    }
 
-        planetGroup = new THREE.Group();
-        planetGroup.position.set(0, PLANET_GROUP_Y, 0);
-        scene.add(planetGroup);
+    // Pointer & Touch Orbit / Pinch Controls
+    let isDragging = false;
+    let prevPointer = { x: 0, y: 0 };
+    let pinchStartDist = 0;
+    let pinchStartZoom = 4.5;
 
-        const sphereGeo = new THREE.SphereGeometry(1, 96, 96);
-        const initVis = currentPlanet ? currentPlanet.visual : deriveVisual(1, 288, 5772);
-        const planetMat = new THREE.ShaderMaterial({
-          vertexShader: planetVertexShader,
-          fragmentShader: planetFragmentShader,
-          uniforms: {
-            uTime: { value: 0 },
-            uColorA: { value: new THREE.Color(initVis.palette[0]) },
-            uColorB: { value: new THREE.Color(initVis.palette[1]) },
-            uColorC: { value: new THREE.Color(initVis.palette[2]) },
-            uColorD: { value: new THREE.Color(initVis.palette[3]) },
-            uAtmoColor: { value: new THREE.Color(initVis.atmosphere_hex) },
-            uAtmoIntensity: { value: initVis.atmosphere_intensity },
-            uThermalHeat: { value: 0.15 },
-            uPreset: { value: 0 },
-            uStarDir: { value: starPosVec.clone().normalize() }
-          }
-        });
-        planetMesh = new THREE.Mesh(sphereGeo, planetMat);
-        planetGroup.add(planetMesh);
+    viewportEl.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      prevPointer = { x: e.clientX, y: e.clientY };
+    });
 
-        const atmoGeo = new THREE.SphereGeometry(1.065, 64, 64);
-        const atmoMat = new THREE.ShaderMaterial({
-          vertexShader: atmoVertexShader,
-          fragmentShader: atmoFragmentShader,
-          uniforms: {
-            uAtmoColor: { value: new THREE.Color(initVis.atmosphere_hex) },
-            uIntensity: { value: initVis.atmosphere_intensity }
-          },
-          transparent: true,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          side: THREE.FrontSide
-        });
-        atmosphereMesh = new THREE.Mesh(atmoGeo, atmoMat);
-        planetGroup.add(atmosphereMesh);
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - prevPointer.x;
+      const dy = e.clientY - prevPointer.y;
+      prevPointer = { x: e.clientX, y: e.clientY };
+      camState.yaw -= dx * 0.0065;
+      camState.pitch = Math.max(-1.42, Math.min(1.42, camState.pitch + dy * 0.0065));
+    });
 
-        const gridGeo = new THREE.SphereGeometry(1.012, 24, 16);
-        const gridMat = new THREE.MeshBasicMaterial({
-          color: 0x38bdf8,
-          wireframe: true,
-          transparent: true,
-          opacity: 0.11
-        });
-        latLonGridMesh = new THREE.Mesh(gridGeo, gridMat);
-        latLonGridMesh.visible = layers.grid;
-        planetGroup.add(latLonGridMesh);
+    window.addEventListener('pointerup', () => {
+      isDragging = false;
+    });
 
-        orbitalRingGroup = new THREE.Group();
-        orbitalRingGroup.rotation.x = Math.PI * 0.42;
-        orbitalRingGroup.rotation.y = -0.18;
-        orbitalRingGroup.visible = layers.ecliptic;
+    viewportEl.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const zoomFactor = 1 + Math.sign(e.deltaY) * 0.12;
+      camState.targetDistance = Math.min(
+        camState.maxZoom,
+        Math.max(camState.minZoom, camState.targetDistance * zoomFactor)
+      );
+    }, { passive: false });
 
-        const ellipseCurve = new THREE.EllipseCurve(0, 0, 1.45, 1.45, 0, 2 * Math.PI, false, 0);
-        const ringGeo = new THREE.BufferGeometry().setFromPoints(ellipseCurve.getPoints(128));
-        const ringMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.42 });
-        const ringMesh = new THREE.LineLoop(ringGeo, ringMat);
-        ringMesh.name = 'keplerOrbitLine';
-        orbitalRingGroup.add(ringMesh);
+    viewportEl.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        isDragging = false;
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        pinchStartDist = Math.hypot(dx, dy);
+        pinchStartZoom = camState.targetDistance;
+      }
+    }, { passive: true });
 
-        phaseSweepPivot = new THREE.Group();
-        const beaconMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(0.034, 16, 16),
-          new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+    viewportEl.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && pinchStartDist > 0) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.hypot(dx, dy);
+        const ratio = pinchStartDist / Math.max(1, dist);
+        camState.targetDistance = Math.min(
+          camState.maxZoom,
+          Math.max(camState.minZoom, pinchStartZoom * ratio)
         );
-        beaconMesh.name = 'keplerBeaconMesh';
-        beaconMesh.position.set(1.45, 0, 0);
-        phaseSweepPivot.add(beaconMesh);
-        orbitalRingGroup.add(phaseSweepPivot);
-        planetGroup.add(orbitalRingGroup);
-
-        const rocheGeo = new THREE.SphereGeometry(1.32, 32, 24);
-        const rocheMat = new THREE.MeshBasicMaterial({
-          color: 0xf59e0b,
-          wireframe: true,
-          transparent: true,
-          opacity: 0.16
-        });
-        rocheShellMesh = new THREE.Mesh(rocheGeo, rocheMat);
-        rocheShellMesh.visible = layers.magneto;
-        planetGroup.add(rocheShellMesh);
-
-        const ghostGeo = new THREE.SphereGeometry(1, 36, 28);
-        const ghostMat = new THREE.MeshBasicMaterial({
-          color: 0x38bdf8,
-          wireframe: true,
-          transparent: true,
-          opacity: 0.38
-        });
-        ghostCompareMesh = new THREE.Mesh(ghostGeo, ghostMat);
-        ghostCompareMesh.visible = false;
-        planetGroup.add(ghostCompareMesh);
-
-        starfieldFar = createStarfield(2400, 95, 0.22, 0x93c5fd);
-        starfieldNear = createStarfield(900, 48, 0.34, 0xe2e8f0);
-        scene.add(starfieldFar);
-        scene.add(starfieldNear);
-
-        bindViewportControls(container);
-        window.addEventListener('resize', onWindowResize);
-      } catch (err) {
-        console.warn('3D WebGL initialization fallback:', err);
       }
-    }
+    }, { passive: true });
 
-    function createStarfield(count, radius, size, hexColor) {
-      const positions = new Float32Array(count * 3);
-      for (let i = 0; i < count; i++) {
-        const u = Math.random();
-        const v = Math.random();
-        const theta = u * 2.0 * Math.PI;
-        const phi = Math.acos(2.0 * v - 1.0);
-        const r = radius * (0.65 + Math.random() * 0.55);
-        positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-        positions[i * 3 + 1] = r * Math.cos(phi);
-        positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+    // =========================================================================
+    // 6. KEPLERIAN ELLIPTICAL ORBIT & PHASE WARP SOLVER
+    // =========================================================================
+    const simState = {
+      meanAnomaly: 0.35, // M in radians [0, 2*PI)
+      warpFactor: 5000,
+      paused: false
+    };
+
+    // Newton-Raphson solver for Kepler's Equation: M = E - e * sin(E)
+    function solveKeplerEquation(M, e) {
+      const ecc = Math.max(0, Math.min(0.98, e || 0));
+      let E = ecc > 0.8 ? Math.PI : M;
+      for (let i = 0; i < 6; i++) {
+        const f = E - ecc * Math.sin(E) - M;
+        const fPrime = 1.0 - ecc * Math.cos(E);
+        E -= f / fPrime;
       }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      const mat = new THREE.PointsMaterial({
-        color: hexColor,
-        size,
-        transparent: true,
-        opacity: 0.85,
-        depthWrite: false
-      });
-      return new THREE.Points(geo, mat);
+      return E;
     }
 
-    function getTouchDistance(touches) {
-      if (!touches || touches.length < 2) return null;
-      const dx = touches[0].clientX - touches[1].clientX;
-      const dy = touches[0].clientY - touches[1].clientY;
-      return Math.hypot(dx, dy);
+    function computeTrueAnomaly(E, e) {
+      const ecc = Math.max(0, Math.min(0.98, e || 0));
+      const sinNu = Math.sqrt(1 - ecc * ecc) * Math.sin(E);
+      const cosNu = Math.cos(E) - ecc;
+      return Math.atan2(sinNu, cosNu);
     }
 
-    function bindViewportControls(container) {
-      container.addEventListener('pointerdown', (e) => {
-        if (e.pointerType === 'touch' && lastPinchDist !== null) return;
-        isPointerDown = true;
-        lastPointer = { x: e.clientX, y: e.clientY };
-        try { container.setPointerCapture(e.pointerId); } catch (_) {}
-      });
-
-      window.addEventListener('pointermove', (e) => {
-        if (!isPointerDown || mainMode !== 'scanner') return;
-        const dx = e.clientX - lastPointer.x;
-        const dy = e.clientY - lastPointer.y;
-        lastPointer = { x: e.clientX, y: e.clientY };
-
-        targetCamAzimuth -= dx * 0.0065;
-        targetCamElevation = Math.max(-1.15, Math.min(1.15, targetCamElevation + dy * 0.0055));
-      });
-
-      window.addEventListener('pointerup', () => {
-        isPointerDown = false;
-      });
-
-      container.addEventListener('touchstart', (e) => {
-        if (e.touches.length === 2) {
-          isPointerDown = false;
-          lastPinchDist = getTouchDistance(e.touches);
-        } else if (e.touches.length === 1) {
-          lastPinchDist = null;
-          isPointerDown = true;
-          lastPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-        }
-      }, { passive: true });
-
-      container.addEventListener('touchmove', (e) => {
-        if (mainMode !== 'scanner') return;
-        if (e.touches.length === 2) {
-          const dist = getTouchDistance(e.touches);
-          if (dist && lastPinchDist) {
-            const delta = (lastPinchDist - dist) * 0.015;
-            targetCamZ = Math.max(1.65, Math.min(maxCamZoom, targetCamZ + delta));
-          }
-          lastPinchDist = dist;
-        } else if (e.touches.length === 1 && isPointerDown) {
-          const dx = e.touches[0].clientX - lastPointer.x;
-          const dy = e.touches[0].clientY - lastPointer.y;
-          lastPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-          targetCamAzimuth -= dx * 0.0065;
-          targetCamElevation = Math.max(-1.15, Math.min(1.15, targetCamElevation + dy * 0.0055));
-        }
-      }, { passive: true });
-
-      container.addEventListener('touchend', (e) => {
-        if (e.touches.length < 2) lastPinchDist = null;
-        if (e.touches.length === 0) isPointerDown = false;
-      });
-
-      container.addEventListener('wheel', (e) => {
-        if (mainMode !== 'scanner') return;
-        e.preventDefault();
-        targetCamZ = Math.max(1.65, Math.min(maxCamZoom, targetCamZ + e.deltaY * 0.003));
-      }, { passive: false });
+    // =========================================================================
+    // 7. TARGET SELECTION & HUD TELEMETRY RENDERER
+    // =========================================================================
+    function formatNum(val, digits = 2, suffix = '') {
+      if (val === null || val === undefined || !Number.isFinite(val)) return 'N/A';
+      return `${val.toFixed(digits)}${suffix}`;
     }
 
-    function updateCameraFromSpherical(instant = false) {
-      if (!camera) return;
-      if (instant) {
-        camAzimuth = targetCamAzimuth;
-        camElevation = targetCamElevation;
-        currentLookAtX = targetLookAtX;
+    function formatErr(err1, err2, digits = 2) {
+      const u = safeNum(err1);
+      const l = safeNum(err2);
+      if (u === null && l === null) return '1σ: unreported';
+      const uAbs = Math.abs(u ?? l);
+      const lAbs = Math.abs(l ?? u);
+      if (Math.abs(uAbs - lAbs) < Math.pow(10, -digits)) {
+        return `±${uAbs.toFixed(digits)}`;
+      }
+      return `+${uAbs.toFixed(digits)} / -${lAbs.toFixed(digits)}`;
+    }
+
+    function selectPlanet(planet, snapCamera = true) {
+      activePlanet = planet;
+      const astro = computeAstrophysics(planet);
+
+      // Visual radius scaling (log-compressed slightly above 6 R_earth so huge Jupiters stay tactile)
+      const rEarth = planet.pl_rade || 1.0;
+      const visualR = rEarth <= 4.0
+        ? Math.max(0.55, rEarth * 0.72)
+        : 2.88 + Math.log2(rEarth / 4.0) * 1.15;
+
+      camState.planetVisualRadius = visualR;
+      planetMesh.scale.set(visualR, visualR, visualR);
+
+      // 1-sigma outer shell radius
+      const rUpper = rEarth + Math.abs(planet.pl_radeerr1 || rEarth * 0.08);
+      const sigmaRatio = rUpper / Math.max(0.1, rEarth);
+      camState.sigmaVisualRadius = visualR * Math.max(1.04, sigmaRatio);
+      sigmaShellMesh.scale.set(camState.sigmaVisualRadius, camState.sigmaVisualRadius, camState.sigmaVisualRadius);
+
+      // Orbit ring & Roche boundary ring proportional scaling
+      camState.orbitRingRadius = visualR * 2.15;
+      orbitRingGroup.scale.set(camState.orbitRingRadius, camState.orbitRingRadius, camState.orbitRingRadius);
+
+      if (astro.rocheRatio !== null && astro.rocheRatio > 0) {
+        // Show Roche shell relative to planet's orbital scale
+        const rocheScale = camState.orbitRingRadius / Math.max(0.35, astro.rocheRatio);
+        camState.rocheVisualRadius = Math.min(visualR * 8.0, Math.max(visualR * 1.25, rocheScale));
+        rocheRingLine.scale.set(camState.rocheVisualRadius, camState.rocheVisualRadius, camState.rocheVisualRadius);
       } else {
-        camAzimuth += (targetCamAzimuth - camAzimuth) * 0.14;
-        camElevation += (targetCamElevation - camElevation) * 0.14;
-        currentLookAtX += (targetLookAtX - currentLookAtX) * 0.12;
+        camState.rocheVisualRadius = visualR * 2.6;
+        rocheRingLine.scale.set(camState.rocheVisualRadius, camState.rocheVisualRadius, camState.rocheVisualRadius);
       }
 
-      const cosEl = Math.cos(camElevation);
-      const x = currentLookAtX + targetCamZ * cosEl * Math.sin(camAzimuth);
-      const y = CAMERA_LOOK_Y + targetCamY + targetCamZ * Math.sin(camElevation);
-      const z = targetCamZ * cosEl * Math.cos(camAzimuth);
+      // Update GLSL shader uniforms
+      planetUniforms.uTeq.value = astro.teq || 280.0;
+      planetUniforms.uRegime.value = astro.regimeKey === 'giant' ? 2 : (astro.regimeKey === 'subnep' ? 1 : 0);
+      planetUniforms.uStarColor.value.copy(kelvinToColor(planet.st_teff || 5772));
+      let seedHash = 0;
+      for (let i = 0; i < planet.pl_name.length; i++) {
+        seedHash = (seedHash * 31 + planet.pl_name.charCodeAt(i)) % 997;
+      }
+      planetUniforms.uSeed.value = (seedHash / 997.0) * 10.0 + 1.0;
 
-      camera.position.set(x, y, z);
-      camera.lookAt(currentLookAtX, CAMERA_LOOK_Y, 0);
+      updateCameraBoundsAndFit(snapCamera);
+      renderTelemetryHUD(planet, astro);
+      renderCatalogList();
     }
 
-    function resetCamera() {
-      targetCamAzimuth = 0.35;
-      targetCamElevation = 0.18;
-      targetCamY = 0.08;
-      if (ghostScaleMode !== 'NONE') {
-        updateGhostScaleMesh(true);
-      } else {
-        targetLookAtX = 0;
-        targetCamZ = 3.55;
-      }
-      updateCameraFromSpherical(false);
-    }
+    function renderTelemetryHUD(p, astro) {
+      const container = document.getElementById('telemetryBody');
+      const minPrefix = p.mass_is_minimum ? '≥ ' : '';
 
-    function onWindowResize() {
-      const container = document.getElementById('three-viewport');
-      if (!container || !camera || !renderer) return;
-      const w = container.clientWidth || window.innerWidth;
-      const h = container.clientHeight || window.innerHeight;
-      camera.aspect = w / Math.max(1, h);
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    }
+      const rocheHtml = astro.rocheRatio !== null
+        ? (astro.rocheRatio < 1.0
+            ? `<div class="roche-banner warn">TIDAL DISRUPTION WARNING: Periastron (${formatNum(astro.periastronAU, 4, ' AU')}) lies INSIDE fluid Roche limit (${formatNum(astro.rocheAU, 4, ' AU')}).</div>`
+            : `<div class="roche-banner">TIDAL STABILITY NOMINAL: Periastron is ${astro.rocheRatio.toFixed(2)}× fluid Roche limit (${formatNum(astro.rocheAU, 4, ' AU')}).</div>`)
+        : `<div class="roche-banner">ROCHE LIMIT: Insufficient host/planet density data in pscomppars.</div>`;
 
-    function applyPlanetToScene(planet) {
-      if (!planet || !planetMesh || !atmosphereMesh) return;
-      const vis = planet.visual;
-      const rScale = safeNumber(vis.render_scale, 1.0);
+      container.innerHTML = `
+        <div class="target-hero">
+          <h2>${p.pl_name}</h2>
+          <div class="target-meta-line">
+            <span>HOST: ${p.hostname}</span>
+            <span>•</span>
+            <span>${p.discoverymethod.toUpperCase()}</span>
+            ${p.disc_year ? `<span>(${p.disc_year})</span>` : ''}
+          </div>
+          <div class="target-meta-line">
+            <span>CLASS: ${astro.regime}</span>
+            ${p.sy_dist !== null ? `<span>• DIST: ${p.sy_dist.toFixed(1)} pc</span>` : ''}
+          </div>
+        </div>
 
-      planetMesh.scale.setScalar(rScale);
-      atmosphereMesh.scale.setScalar(rScale * 1.065);
-      if (latLonGridMesh) latLonGridMesh.scale.setScalar(rScale * 1.012);
+        <div class="section-block">
+          <div class="section-label"><span>Planetary Bulk Parameters</span><span>PSCOMPPARS</span></div>
+          <div class="metric-grid">
+            <div class="metric-card">
+              <span class="metric-name">Radius (Rₚ)</span>
+              <span class="metric-val">${formatNum(p.pl_rade, 3, ' R⊕')}</span>
+              <span class="metric-err">${formatErr(p.pl_radeerr1, p.pl_radeerr2, 3)} R⊕</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-name">${p.mass_is_minimum ? 'Min Mass (M sin i)' : 'Mass (Mₚ)'}</span>
+              <span class="metric-val">${p.pl_bmasse !== null ? minPrefix + formatNum(p.pl_bmasse, 2, ' M⊕') : 'N/A'}</span>
+              <span class="metric-err">${formatErr(p.pl_bmasseerr1, p.pl_bmasseerr2, 2)} M⊕</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-name">Surface Gravity</span>
+              <span class="metric-val">${astro.surfGrav !== null ? minPrefix + formatNum(astro.surfGrav, 2, ' g⊕') : 'N/A'}</span>
+              <span class="metric-err">${astro.surfGravErr !== null ? `±${astro.surfGravErr.toFixed(2)} g⊕ (1σ)` : 'propagated'}</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-name">Bulk Density</span>
+              <span class="metric-val">${astro.density !== null ? minPrefix + formatNum(astro.density, 2, ' g/cm³') : 'N/A'}</span>
+              <span class="metric-err">${astro.densityErr !== null ? `±${astro.densityErr.toFixed(2)}` : (astro.densityDerived ? 'derived M/R³' : 'measured')}</span>
+              ${astro.densityDerived ? '<span class="metric-tag">DERIVED</span>' : ''}
+            </div>
+            <div class="metric-card">
+              <span class="metric-name">Escape Velocity</span>
+              <span class="metric-val">${astro.vEsc !== null ? minPrefix + formatNum(astro.vEsc, 2, ' km/s') : 'N/A'}</span>
+              <span class="metric-err">Earth = 11.19 km/s</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-name">Equilibrium Temp</span>
+              <span class="metric-val">${astro.teq !== null ? formatNum(astro.teq, 0, ' K') : 'N/A'}</span>
+              <span class="metric-err">${astro.teqDerived ? 'Blackbody A_B=0' : formatErr(p.pl_eqterr1, p.pl_eqterr2, 0) + ' K'}</span>
+              ${astro.teqDerived ? '<span class="metric-tag">DERIVED</span>' : ''}
+            </div>
+          </div>
+        </div>
 
-      const astro = planet.derived || computeAstrophysics(planet.measured, planet);
-      if (rocheShellMesh) {
-        const rocheScale = astro.roche_ratio
-          ? Math.max(rScale * 1.15, Math.min(2.6, rScale * (1.0 + astro.roche_ratio * 0.55)))
-          : rScale * 1.32;
-        rocheShellMesh.scale.setScalar(rocheScale);
-      }
+        <div class="section-block">
+          <div class="section-label"><span>Keplerian Orbit & Irradiation</span><span>2-BODY</span></div>
+          <div class="metric-grid">
+            <div class="metric-card">
+              <span class="metric-name">Orbital Period</span>
+              <span class="metric-val">${formatNum(p.pl_orbper, 3, ' d')}</span>
+              <span class="metric-err">${p.pl_orbper !== null ? (p.pl_orbper / 365.25).toFixed(3) + ' yr' : 'unreported'}</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-name">Semi-Major Axis</span>
+              <span class="metric-val">${formatNum(p.pl_orbsmax, 4, ' AU')}</span>
+              <span class="metric-err">Periastron: ${formatNum(astro.periastronAU, 4, ' AU')}</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-name">Eccentricity (e)</span>
+              <span class="metric-val">${formatNum(p.pl_orbeccen, 4, '')}</span>
+              <span class="metric-err">${p.pl_orbeccen > 0.2 ? 'High eccentricity' : 'Near-circular'}</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-name">Insolation Flux</span>
+              <span class="metric-val">${astro.insol !== null ? formatNum(astro.insol, 2, ' S⊕') : 'N/A'}</span>
+              <span class="metric-err">${astro.insolDerived ? 'Derived L/a²' : 'Measured'}</span>
+              ${astro.insolDerived ? '<span class="metric-tag">DERIVED</span>' : ''}
+            </div>
+          </div>
+        </div>
 
-      const presetMap = {
-        rocky_temperate: 0,
-        lava_world: 1,
-        gas_giant_banded: 2,
-        gas_giant_ultrahot: 3,
-        sub_neptune_haze: 4
-      };
-      const presetIdx = presetMap[vis.shader_preset] !== undefined ? presetMap[vis.shader_preset] : 0;
-      const tVal = planet.measured.eq_temp_k.value;
-      const thermalHeat = Math.max(0, Math.min(1, (tVal - 700) / 1800));
-
-      const pUniforms = planetMesh.material.uniforms;
-      pUniforms.uColorA.value.set(vis.palette[0]);
-      pUniforms.uColorB.value.set(vis.palette[1]);
-      pUniforms.uColorC.value.set(vis.palette[2]);
-      pUniforms.uColorD.value.set(vis.palette[3]);
-      pUniforms.uAtmoColor.value.set(vis.atmosphere_hex);
-      pUniforms.uAtmoIntensity.value = vis.atmosphere_intensity;
-      pUniforms.uThermalHeat.value = thermalHeat;
-      pUniforms.uPreset.value = presetIdx;
-
-      const aUniforms = atmosphereMesh.material.uniforms;
-      aUniforms.uAtmoColor.value.set(vis.atmosphere_hex);
-      aUniforms.uIntensity.value = vis.atmosphere_intensity;
-
-      const starHex = kelvinToHex(planet.measured.host_star.teff_k);
-      if (starLight) starLight.color.set(starHex);
-      if (hostStarSprite) hostStarSprite.material.color.set(starHex);
-
-      const ecc = Math.max(0, Math.min(0.92, planet.measured.eccentricity ? planet.measured.eccentricity.value : 0));
-      const rx = 1.45;
-      const ry = rx * Math.sqrt(1 - ecc * ecc);
-      const focalX = -rx * ecc;
-      currentEllipseGeom = { rx, ry, focalX };
-
-      if (orbitalRingGroup) {
-        const lineObj = orbitalRingGroup.getObjectByName('keplerOrbitLine');
-        if (lineObj) {
-          const curve = new THREE.EllipseCurve(focalX, 0, rx, ry, 0, 2 * Math.PI, false, 0);
-          lineObj.geometry.dispose();
-          lineObj.geometry = new THREE.BufferGeometry().setFromPoints(curve.getPoints(128));
-        }
-      }
-
-      if (ghostScaleMode === 'NONE') {
-        targetCamZ = 3.55;
-        targetLookAtX = 0;
-      }
-      updateGhostScaleMesh(ghostScaleMode !== 'NONE');
-    }
-
-    function updateGhostScaleMesh(autoFrame = false) {
-      if (!ghostCompareMesh || !currentPlanet) return;
-      if (ghostScaleMode === 'NONE') {
-        ghostCompareMesh.visible = false;
-        maxCamZoom = 7.5;
-        ghostRightEdgeX = 0;
-        if (autoFrame) {
-          targetLookAtX = 0;
-          targetCamZ = Math.min(maxCamZoom, Math.max(2.4, 3.2 + currentPlanet.visual.render_scale * 0.35));
-        }
-        return;
-      }
-
-      const targetR = Math.max(0.1, currentPlanet.measured.radius_earth.value);
-      const refR = ghostScaleMode === 'EARTH' ? 1.0 : IAU.R_JUP_REARTH;
-      const ratio = refR / targetR;
-      const planetVisualR = currentPlanet.visual.render_scale;
-      const ghostVisualR = Math.max(0.16, Math.min(5.2, planetVisualR * ratio));
-      const gap = Math.max(0.45, (planetVisualR + ghostVisualR) * 0.22);
-      const ghostCenterX = planetVisualR + gap + ghostVisualR;
-
-      ghostCompareMesh.scale.setScalar(ghostVisualR);
-      ghostCompareMesh.position.set(ghostCenterX, 0, 0);
-      ghostCompareMesh.material.color.set(ghostScaleMode === 'EARTH' ? 0x38bdf8 : 0xf59e0b);
-      ghostCompareMesh.visible = true;
-
-      ghostRightEdgeX = ghostCenterX + ghostVisualR;
-      const combinedSpan = ghostRightEdgeX + planetVisualR;
-      maxCamZoom = Math.max(9.5, Math.min(28.0, combinedSpan * 2.35));
-
-      if (autoFrame) {
-        const midpointX = ghostCenterX * 0.5;
-        targetLookAtX = midpointX;
-        const fovRad = (42 * Math.PI) / 180;
-        const neededDist = ((combinedSpan * 0.68) / Math.tan(fovRad * 0.5)) + 1.2;
-        targetCamZ = Math.max(3.8, Math.min(maxCamZoom, neededDist));
-      }
-    }
-
-    function project3DToScreen(vec3) {
-      const container = document.getElementById('three-viewport');
-      const w = container ? container.clientWidth : window.innerWidth;
-      const h = container ? container.clientHeight : window.innerHeight;
-      const p = vec3.clone().project(camera);
-      return {
-        x: (p.x * 0.5 + 0.5) * w,
-        y: (-p.y * 0.5 + 0.5) * h,
-        behind: p.z > 1
-      };
-    }
-
-    function updateScannerCalloutPins() {
-      const svg = document.getElementById('scanner-pins-svg');
-      const phaseTag = document.getElementById('phase-beacon-tag');
-      if (!svg || !camera || !planetGroup || !currentPlanet) return;
-
-      if (!layers.pins || mainMode !== 'scanner') {
-        svg.innerHTML = '';
-        if (phaseTag) phaseTag.classList.add('hidden');
-        return;
-      }
-
-      planetGroup.updateMatrixWorld(true);
-
-      if (layers.ecliptic && phaseSweepPivot && phaseTag) {
-        const beaconObj = phaseSweepPivot.getObjectByName('keplerBeaconMesh');
-        const chevronLocal = beaconObj ? beaconObj.position.clone() : new THREE.Vector3(1.45, 0, 0);
-        const chevronWorld = chevronLocal.applyMatrix4(phaseSweepPivot.matrixWorld);
-        const screenPt = project3DToScreen(chevronWorld);
-        const per = currentPlanet.measured.orbital_period_days.value;
-        const perStr = per < 10 ? `${per.toFixed(2)}d` : `${per.toFixed(1)}d`;
-        phaseTag.firstElementChild.textContent = `KEPLER PHASE // T=${perStr} (${timeWarpFactor.toLocaleString()}x)`;
-        phaseTag.style.left = `${screenPt.x.toFixed(1)}px`;
-        phaseTag.style.top = `${screenPt.y.toFixed(1)}px`;
-        phaseTag.classList.remove('hidden');
-      } else if (phaseTag) {
-        phaseTag.classList.add('hidden');
-      }
-
-      const rScale = currentPlanet.visual.render_scale;
-      const eqWorld = new THREE.Vector3(rScale * 1.03, 0, 0).applyMatrix4(planetGroup.matrixWorld);
-      const poleWorld = new THREE.Vector3(0, rScale * 1.03, 0).applyMatrix4(planetGroup.matrixWorld);
-      const eqPt = project3DToScreen(eqWorld);
-      const polePt = project3DToScreen(poleWorld);
-
-      let linesHtml = `
-        <line x1="${eqPt.x.toFixed(1)}" y1="${eqPt.y.toFixed(1)}" x2="${(eqPt.x + 28).toFixed(1)}" y2="${(eqPt.y - 16).toFixed(1)}" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1" />
-        <circle cx="${eqPt.x.toFixed(1)}" cy="${eqPt.y.toFixed(1)}" r="2.5" fill="#38bdf8" />
-        <text x="${(eqPt.x + 32).toFixed(1)}" y="${(eqPt.y - 13).toFixed(1)}" fill="#bae6fd" font-size="9" font-family="JetBrains Mono">${currentPlanet.measured.radius_earth.value.toFixed(2)} R&#8853;</text>
-
-        <line x1="${polePt.x.toFixed(1)}" y1="${polePt.y.toFixed(1)}" x2="${(polePt.x + 24).toFixed(1)}" y2="${(polePt.y - 22).toFixed(1)}" stroke="#f59e0b" stroke-opacity="0.55" stroke-width="1" />
-        <circle cx="${polePt.x.toFixed(1)}" cy="${polePt.y.toFixed(1)}" r="2.5" fill="#f59e0b" />
-        <text x="${(polePt.x + 28).toFixed(1)}" y="${(polePt.y - 19).toFixed(1)}" fill="#fde68a" font-size="9" font-family="JetBrains Mono">${formatTemp(currentPlanet.measured.eq_temp_k.value)}</text>
+        <div class="section-block">
+          <div class="section-label"><span>Host Star & Tidal Diagnostics</span><span>${p.st_spectype || 'STELLAR'}</span></div>
+          <div class="metric-grid">
+            <div class="metric-card">
+              <span class="metric-name">Stellar T_eff</span>
+              <span class="metric-val">${formatNum(p.st_teff, 0, ' K')}</span>
+              <span class="metric-err">Sun = 5772 K</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-name">Stellar Radius / Mass</span>
+              <span class="metric-val">${formatNum(p.st_rad, 2, ' R☉')}</span>
+              <span class="metric-err">${formatNum(p.st_mass, 2, ' M☉')}</span>
+            </div>
+          </div>
+          ${rocheHtml}
+        </div>
       `;
-
-      if (ghostScaleMode !== 'NONE' && ghostCompareMesh && ghostCompareMesh.visible) {
-        const ghostWorld = new THREE.Vector3(ghostRightEdgeX, 0, 0).applyMatrix4(planetGroup.matrixWorld);
-        const gPt = project3DToScreen(ghostWorld);
-        const refLabel = ghostScaleMode === 'EARTH' ? 'EARTH 1.00 R\u2295' : 'JUPITER 11.21 R\u2295';
-        linesHtml += `
-          <line x1="${gPt.x.toFixed(1)}" y1="${gPt.y.toFixed(1)}" x2="${(gPt.x + 22).toFixed(1)}" y2="${(gPt.y + 18).toFixed(1)}" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="1" />
-          <circle cx="${gPt.x.toFixed(1)}" cy="${gPt.y.toFixed(1)}" r="2.5" fill="#38bdf8" />
-          <text x="${(gPt.x + 26).toFixed(1)}" y="${(gPt.y + 21).toFixed(1)}" fill="#7dd3fc" font-size="9" font-family="JetBrains Mono">${refLabel}</text>
-        `;
-      }
-
-      svg.innerHTML = linesHtml;
     }
 
-    let lastFrameTime = performance.now();
-    function animate(now = performance.now()) {
+    // =========================================================================
+    // 8. MULTI-FACETED CATALOG SEARCH, STRUCTURED TOKENS & CAPPED DOM LIST
+    // =========================================================================
+    const filterState = {
+      query: '',
+      regime: 'all',
+      thermal: 'all',
+      sort: 'featured'
+    };
+
+    function parseSearchTokens(rawQuery) {
+      const tokens = rawQuery.trim().split(/\s+/).filter(Boolean);
+      const numericRules = [];
+      const fieldRules = [];
+      const textTerms = [];
+
+      const numRegex = /^(r|rad|radius|t|teq|temp|m|mass|p|per|period|e|ecc|d|dist)(<=|>=|<|>|=)(-?\d+(?:\.\d+)?)$/i;
+      const fieldRegex = /^(star|host|method|spec):(.+)$/i;
+
+      for (const tok of tokens) {
+        const nm = tok.match(numRegex);
+        if (nm) {
+          numericRules.push({
+            key: nm[1].toLowerCase(),
+            op: nm[2],
+            val: parseFloat(nm[3])
+          });
+          continue;
+        }
+        const fm = tok.match(fieldRegex);
+        if (fm) {
+          fieldRules.push({
+            field: fm[1].toLowerCase(),
+            needle: fm[2].toLowerCase()
+          });
+          continue;
+        }
+        textTerms.push(tok.toLowerCase());
+      }
+      return { numericRules, fieldRules, textTerms };
+    }
+
+    function compareOp(lhs, op, rhs) {
+      if (lhs === null || lhs === undefined || !Number.isFinite(lhs)) return false;
+      if (op === '>') return lhs > rhs;
+      if (op === '>=') return lhs >= rhs;
+      if (op === '<') return lhs < rhs;
+      if (op === '<=') return lhs <= rhs;
+      if (op === '=') return Math.abs(lhs - rhs) < 1e-6;
+      return false;
+    }
+
+    function applyCatalogFilters() {
+      const { numericRules, fieldRules, textTerms } = parseSearchTokens(filterState.query);
+
+      filteredPlanets = EXOPLANETS.filter((p) => {
+        const astro = computeAstrophysics(p);
+
+        // Size regime chip
+        if (filterState.regime !== 'all' && astro.regimeKey !== filterState.regime) {
+          return false;
+        }
+
+        // Thermal band chip
+        if (filterState.thermal !== 'all') {
+          const t = astro.teq;
+          if (t === null) return false;
+          if (filterState.thermal === 'cold' && t >= 200) return false;
+          if (filterState.thermal === 'temperate' && (t < 200 || t > 350)) return false;
+          if (filterState.thermal === 'hot' && (t <= 350 || t > 1000)) return false;
+          if (filterState.thermal === 'ultrahot' && t <= 1000) return false;
+        }
+
+        // Numeric rules
+        for (const rule of numericRules) {
+          let lhs = null;
+          if (rule.key.startsWith('r')) lhs = p.pl_rade;
+          else if (rule.key.startsWith('t')) lhs = astro.teq;
+          else if (rule.key.startsWith('m')) lhs = p.pl_bmasse;
+          else if (rule.key.startsWith('p')) lhs = p.pl_orbper;
+          else if (rule.key.startsWith('e')) lhs = p.pl_orbeccen;
+          else if (rule.key.startsWith('d')) lhs = p.sy_dist;
+          if (!compareOp(lhs, rule.op, rule.val)) return false;
+        }
+
+        // Field prefix rules
+        for (const fr of fieldRules) {
+          if ((fr.field === 'star' || fr.field === 'host') && !p.hostname.toLowerCase().includes(fr.needle)) return false;
+          if (fr.field === 'method' && !p.discoverymethod.toLowerCase().includes(fr.needle)) return false;
+          if (fr.field === 'spec' && !(p.st_spectype || '').toLowerCase().includes(fr.needle)) return false;
+        }
+
+        // Free-text terms
+        if (textTerms.length > 0) {
+          const haystack = `${p.pl_name} ${p.hostname} ${p.discoverymethod} ${p.st_spectype || ''} ${astro.regime}`.toLowerCase();
+          for (const term of textTerms) {
+            if (!haystack.includes(term)) return false;
+          }
+        }
+
+        return true;
+      });
+
+      // Sorting
+      const sortMode = filterState.sort;
+      if (sortMode !== 'featured') {
+        filteredPlanets.sort((a, b) => {
+          if (sortMode === 'radius_desc') return (b.pl_rade ?? -1) - (a.pl_rade ?? -1);
+          if (sortMode === 'radius_asc') return (a.pl_rade ?? 1e9) - (b.pl_rade ?? 1e9);
+          if (sortMode === 'temp_desc') return (computeAstrophysics(b).teq ?? -1) - (computeAstrophysics(a).teq ?? -1);
+          if (sortMode === 'temp_asc') return (computeAstrophysics(a).teq ?? 1e9) - (computeAstrophysics(b).teq ?? 1e9);
+          if (sortMode === 'dist_asc') return (a.sy_dist ?? 1e9) - (b.sy_dist ?? 1e9);
+          if (sortMode === 'year_desc') return (b.disc_year ?? 0) - (a.disc_year ?? 0);
+          return 0;
+        });
+      }
+
+      renderCatalogList();
+    }
+
+    function renderCatalogList() {
+      const listEl = document.getElementById('planetList');
+      const metaEl = document.getElementById('resultCountMeta');
+      const total = EXOPLANETS.length;
+      const matched = filteredPlanets.length;
+      const cap = 100; // Keep DOM fast even with 6,000+ records
+      const slice = filteredPlanets.slice(0, cap);
+
+      metaEl.textContent = matched > cap ? `TOP ${cap} OF ${matched}` : `${matched} / ${total}`;
+
+      if (slice.length === 0) {
+        listEl.innerHTML = `<div style="padding:16px;font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#94a3b8;text-align:center;">No exoplanets match active filter query.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = slice.map((p) => {
+        const isSelected = activePlanet && activePlanet.pl_name === p.pl_name;
+        const astro = computeAstrophysics(p);
+        const shortTag = astro.regimeKey === 'rocky' ? 'ROCKY' : (astro.regimeKey === 'subnep' ? 'SUB-NEP' : (astro.regimeKey === 'giant' ? 'GIANT' : 'UNCL'));
+        const rStr = p.pl_rade !== null ? `${p.pl_rade.toFixed(2)} R⊕` : 'R: N/A';
+        const tStr = astro.teq !== null ? `${Math.round(astro.teq)} K` : 'T: N/A';
+        const pStr = p.pl_orbper !== null ? `${p.pl_orbper < 10 ? p.pl_orbper.toFixed(2) : Math.round(p.pl_orbper)} d` : '';
+
+        return `
+          <div class="planet-item ${isSelected ? 'selected' : ''}" data-name="${encodeURIComponent(p.pl_name)}">
+            <div class="planet-item-top">
+              <span class="planet-name">${p.pl_name}</span>
+              <span class="planet-regime-tag">${shortTag}</span>
+            </div>
+            <div class="planet-item-sub">
+              <span>${rStr} • ${tStr}</span>
+              <span>${pStr}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.planet-item').forEach((el) => {
+        el.addEventListener('click', () => {
+          const targetName = decodeURIComponent(el.getAttribute('data-name'));
+          const found = EXOPLANETS.find((item) => item.pl_name === targetName);
+          if (found) selectPlanet(found, true);
+        });
+      });
+    }
+
+    // =========================================================================
+    // 9. UI EVENT BINDINGS
+    // =========================================================================
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      filterState.query = e.target.value;
+      applyCatalogFilters();
+    });
+
+    document.getElementById('btnClearSearch').addEventListener('click', () => {
+      filterState.query = '';
+      filterState.regime = 'all';
+      filterState.thermal = 'all';
+      filterState.sort = 'featured';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('sortSelect').value = 'featured';
+      document.querySelectorAll('#regimeFilters .chip').forEach((c) => c.classList.toggle('active', c.dataset.regime === 'all'));
+      document.querySelectorAll('#thermalFilters .chip').forEach((c) => c.classList.toggle('active', c.dataset.thermal === 'all'));
+      applyCatalogFilters();
+    });
+
+    document.querySelectorAll('#regimeFilters .chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        filterState.regime = btn.dataset.regime;
+        document.querySelectorAll('#regimeFilters .chip').forEach((c) => c.classList.remove('active'));
+        btn.classList.add('active');
+        applyCatalogFilters();
+      });
+    });
+
+    document.querySelectorAll('#thermalFilters .chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        filterState.thermal = btn.dataset.thermal;
+        document.querySelectorAll('#thermalFilters .chip').forEach((c) => c.classList.remove('active'));
+        btn.classList.add('active');
+        applyCatalogFilters();
+      });
+    });
+
+    document.getElementById('sortSelect').addEventListener('change', (e) => {
+      filterState.sort = e.target.value;
+      applyCatalogFilters();
+    });
+
+    // Panel visibility toggles
+    document.getElementById('btnToggleLeft').addEventListener('click', (e) => {
+      const panel = document.getElementById('panelLeft');
+      panel.classList.toggle('collapsed');
+      e.target.classList.toggle('active', !panel.classList.contains('collapsed'));
+    });
+
+    document.getElementById('btnToggleRight').addEventListener('click', (e) => {
+      const panel = document.getElementById('panelRight');
+      panel.classList.toggle('collapsed');
+      e.target.classList.toggle('active', !panel.classList.contains('collapsed'));
+    });
+
+    document.getElementById('btnResetCamera').addEventListener('click', () => {
+      updateCameraBoundsAndFit(true);
+    });
+
+    // Scale comparator buttons
+    function setCompareMode(mode) {
+      camState.compareMode = mode;
+      document.getElementById('btnCompareNone').classList.toggle('active', mode === 'none');
+      document.getElementById('btnCompareEarth').classList.toggle('active', mode === 'earth');
+      document.getElementById('btnCompareJupiter').classList.toggle('active', mode === 'jupiter');
+      updateCameraBoundsAndFit(true);
+    }
+
+    document.getElementById('btnCompareNone').addEventListener('click', () => setCompareMode('none'));
+    document.getElementById('btnCompareEarth').addEventListener('click', () => setCompareMode('earth'));
+    document.getElementById('btnCompareJupiter').addEventListener('click', () => setCompareMode('jupiter'));
+
+    // Overlay toggles
+    document.getElementById('btnToggleGrid').addEventListener('click', (e) => {
+      latLonGroup.visible = !latLonGroup.visible;
+      e.target.classList.toggle('active', latLonGroup.visible);
+    });
+
+    document.getElementById('btnToggleSigma').addEventListener('click', (e) => {
+      sigmaShellMesh.visible = !sigmaShellMesh.visible;
+      e.target.classList.toggle('active', sigmaShellMesh.visible);
+      updateCameraBoundsAndFit(false);
+    });
+
+    document.getElementById('btnToggleOrbit').addEventListener('click', (e) => {
+      orbitRingGroup.visible = !orbitRingGroup.visible;
+      e.target.classList.toggle('active', orbitRingGroup.visible);
+      updateCameraBoundsAndFit(false);
+    });
+
+    document.getElementById('btnToggleRoche').addEventListener('click', (e) => {
+      rocheRingLine.visible = !rocheRingLine.visible;
+      e.target.classList.toggle('active', rocheRingLine.visible);
+      updateCameraBoundsAndFit(false);
+    });
+
+    // Phase Warp controls
+    document.querySelectorAll('.warp-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        simState.warpFactor = Number(btn.dataset.warp);
+        simState.paused = false;
+        document.getElementById('btnPausePhase').classList.remove('active');
+        document.querySelectorAll('.warp-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    document.getElementById('btnPausePhase').addEventListener('click', (e) => {
+      simState.paused = !simState.paused;
+      e.target.classList.toggle('active', simState.paused);
+    });
+
+    document.getElementById('btnStepPhase').addEventListener('click', () => {
+      simState.meanAnomaly = (simState.meanAnomaly + Math.PI / 6) % (Math.PI * 2);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      updateCameraBoundsAndFit(false);
+    });
+
+    // =========================================================================
+    // 10. ANIMATION LOOP (KEPLERIAN PHASE + PROPORTIONAL MIDPOINT CAMERA)
+    // =========================================================================
+    const clock = new THREE.Clock();
+    const phaseReadoutEl = document.getElementById('phaseReadout');
+
+    function animate() {
       requestAnimationFrame(animate);
-      const dtSeconds = Math.min(0.1, Math.max(0.001, (now - lastFrameTime) / 1000));
-      lastFrameTime = now;
+      const dt = Math.min(0.1, clock.getDelta());
+      planetUniforms.uTime.value += dt;
 
-      if (!renderer || !scene || !camera) return;
+      // Advance Keplerian Mean Anomaly M = M0 + n * dt_sim
+      if (activePlanet) {
+        const periodDays = activePlanet.pl_orbper && activePlanet.pl_orbper > 0 ? activePlanet.pl_orbper : 10.0;
+        const periodSec = periodDays * IAU.SECONDS_PER_DAY;
+        const meanMotion = (Math.PI * 2) / periodSec;
 
-      if (ghostScaleMode !== 'NONE' && currentPlanet) {
-        const zoomSpan = Math.max(1.0, maxCamZoom - 2.0);
-        const zoomProgress = Math.max(0, Math.min(1, (targetCamZ - 2.0) / zoomSpan));
-        const ghostCenterX = ghostCompareMesh ? ghostCompareMesh.position.x : 0;
-        targetLookAtX = ghostCenterX * 0.5 * zoomProgress;
+        if (!simState.paused) {
+          simState.meanAnomaly = (simState.meanAnomaly + meanMotion * dt * simState.warpFactor) % (Math.PI * 2);
+        }
+
+        const ecc = activePlanet.pl_orbeccen || 0;
+        const E = solveKeplerEquation(simState.meanAnomaly, ecc);
+        const nu = computeTrueAnomaly(E, ecc);
+
+        // Revolve sub-stellar illumination vector & star beacon around planet
+        const starDir = new THREE.Vector3(Math.cos(nu), 0.12, Math.sin(nu)).normalize();
+        planetUniforms.uStarDir.value.copy(starDir);
+
+        const beaconPos = new THREE.Vector3(Math.cos(nu), 0, Math.sin(nu));
+        starBeaconDot.position.copy(beaconPos);
+        starBeaconLine.geometry.setFromPoints([new THREE.Vector3(0, 0, 0), beaconPos]);
+
+        // Slow axial rotation
+        planetMesh.rotation.y += dt * 0.12;
+
+        // Update Phase Warp telemetry readout
+        const mDeg = THREE.MathUtils.radToDeg(simState.meanAnomaly).toFixed(1);
+        const nuDeg = ((THREE.MathUtils.radToDeg(nu) + 360) % 360).toFixed(1);
+        const pct = ((simState.meanAnomaly / (Math.PI * 2)) * 100).toFixed(0);
+        phaseReadoutEl.textContent = `M: ${mDeg}° | ν: ${nuDeg}° | ${pct}%`;
+      }
+
+      // Smoothly interpolate camera zoom & proportional midpoint framing
+      camState.distance += (camState.targetDistance - camState.distance) * Math.min(1, dt * 10);
+
+      if (camState.compareMode !== 'none' && compareGroup.visible) {
+        // Blend smoothly between exoplanet origin (0,0,0) when zoomed in close
+        // and the exact midpoint between exoplanet and comparator sphere when zoomed out
+        const rBound = computeSceneBoundingRadius();
+        const idealDist = computeIdealFitDistance(rBound);
+        const blend = THREE.MathUtils.clamp(
+          (camState.distance - camState.minZoom * 1.4) / Math.max(0.5, idealDist * 0.65 - camState.minZoom * 1.4),
+          0,
+          1
+        );
+        const midpointX = (camState.compareOffsetX + camState.compareRadius - camState.planetVisualRadius) * 0.5;
+        camState.targetLookAt.set(midpointX * blend, 0, 0);
       } else {
-        targetLookAtX = 0;
+        camState.targetLookAt.set(0, 0, 0);
       }
 
-      updateCameraFromSpherical(false);
+      camState.currentLookAt.lerp(camState.targetLookAt, Math.min(1, dt * 10));
 
-      if (planetMesh && planetMesh.material.uniforms) {
-        planetMesh.material.uniforms.uTime.value = now * 0.001;
-      }
+      const cx = camState.currentLookAt.x + camState.distance * Math.cos(camState.pitch) * Math.sin(camState.yaw);
+      const cy = camState.currentLookAt.y + camState.distance * Math.sin(camState.pitch);
+      const cz = camState.currentLookAt.z + camState.distance * Math.cos(camState.pitch) * Math.cos(camState.yaw);
 
-      if (layers.spin && planetMesh) {
-        planetMesh.rotation.y += 0.0032;
-        if (latLonGridMesh) latLonGridMesh.rotation.y += 0.0032;
-      }
-
-      if (ghostCompareMesh && ghostCompareMesh.visible) {
-        ghostCompareMesh.rotation.y += 0.0025;
-      }
-
-      if (currentPlanet && currentPlanet.measured.orbital_period_days) {
-        const periodDays = Math.max(0.05, currentPlanet.measured.orbital_period_days.value);
-        const periodSeconds = periodDays * 86400;
-        const physicalOmega = (Math.PI * 2) / periodSeconds;
-        meanAnomaly = (meanAnomaly + physicalOmega * timeWarpFactor * dtSeconds) % (Math.PI * 2);
-
-        const ecc = Math.max(0, Math.min(0.92, currentPlanet.measured.eccentricity ? currentPlanet.measured.eccentricity.value : 0));
-        const E = solveKeplerEquation(meanAnomaly, ecc);
-        const { rx, ry, focalX } = currentEllipseGeom;
-        const posX = focalX + rx * Math.cos(E);
-        const posY = ry * Math.sin(E);
-
-        if (phaseSweepPivot) {
-          const beaconObj = phaseSweepPivot.getObjectByName('keplerBeaconMesh');
-          if (beaconObj) beaconObj.position.set(posX, posY, 0);
-        }
-
-        const svgPlanet = document.getElementById('svg-orbit-planet');
-        const svgEllipse = document.getElementById('svg-orbit-ellipse');
-        if (svgPlanet && svgEllipse) {
-          const sRx = parseFloat(svgEllipse.getAttribute('rx')) || 46;
-          const sRy = parseFloat(svgEllipse.getAttribute('ry')) || 44;
-          const sCx = parseFloat(svgEllipse.getAttribute('cx')) || 65;
-          svgPlanet.setAttribute('cx', (sCx + Math.cos(E) * sRx).toFixed(1));
-          svgPlanet.setAttribute('cy', (55 + Math.sin(E) * sRy).toFixed(1));
-        }
-      }
-
-      if (starfieldFar) starfieldFar.rotation.y += 0.00012;
-      if (starfieldNear) starfieldNear.rotation.y += 0.00024;
+      camera.position.set(cx, cy, cz);
+      camera.lookAt(camState.currentLookAt);
 
       renderer.render(scene, camera);
-      updateScannerCalloutPins();
     }
 
     // =========================================================================
-    // TELEMETRY HUD & CATALOG DIRECTORY RENDERING
+    // 11. BOOTSTRAP: IMMEDIATE FALLBACK + LIVE ./exoplanets.json LOADER
     // =========================================================================
-    function updateTelemetryHUD(p) {
-      if (!p) return;
-      const m = p.measured;
-      const astro = p.derived || computeAstrophysics(m, p);
-      const star = m.host_star;
-      const ly = (star.distance_pc * IAU.PC_TO_LY).toFixed(1);
-      const tVal = m.eq_temp_k.value;
-      const limitPrefix = astro.is_lower_limit ? '\u2265 ' : '';
+    async function initCatalog() {
+      const badgeEl = document.getElementById('datasetSourceBadge');
 
-      document.getElementById('top-planet-name').textContent = p.pl_name;
-      document.getElementById('top-planet-class').textContent =
-        `${p.visual.planet_class.toUpperCase()} // ${p.visual.thermal_regime.toUpperCase()} (${formatTemp(tVal)})`;
-      document.getElementById('top-planet-dist').textContent = `${star.distance_pc.toFixed(2)} pc // ${ly} ly`;
+      // Seed immediately with verified sample records so frame 1 is never empty
+      EXOPLANETS = SAMPLE_EXOPLANETS.map(normalizeRecord);
+      applyCatalogFilters();
+      const defaultTarget = EXOPLANETS.find((p) => p.pl_name === 'Kepler-186 f') || EXOPLANETS[0];
+      if (defaultTarget) selectPlanet(defaultTarget, true);
 
-      document.getElementById('mobile-planet-name').textContent = p.pl_name;
-      document.getElementById('mobile-planet-meta').textContent =
-        `${p.visual.planet_class} \u2022 ${formatTemp(tVal)} \u2022 ${star.distance_pc.toFixed(1)} pc`;
-
-      document.getElementById('center-star-vector-label').textContent =
-        `STARLIGHT: ${star.spectral_type} (${star.teff_k.toLocaleString()} K)`;
-
-      const rocheAlert = astro.roche_ratio && astro.roche_ratio > 0.85
-        ? ` <span class="text-rose-400">[ROCHE WARNING: ${(astro.roche_ratio * 100).toFixed(0)}%]</span>`
-        : '';
-      document.getElementById('left-honest-summary').innerHTML =
-        `Radiative model driven strictly by radius (<span class="text-sky-300 font-mono">${m.radius_earth.value} R\u2295</span>), temp (<span class="text-amber-300 font-mono">${formatTemp(tVal)}</span>${astro.eq_temp_derived ? ' DERIVED' : ''}), and <span class="text-sky-300 font-mono">${star.spectral_type}</span> starlight.${rocheAlert}`;
-
-      // Module 01: Radius
-      const r = m.radius_earth.value;
-      const rUp = r + Math.abs(m.radius_earth.err_upper || 0);
-      const rLo = Math.max(0.05, r - Math.abs(m.radius_earth.err_lower || 0));
-      document.getElementById('tel-radius-val').textContent = `${r.toFixed(2)} R\u2295`;
-      document.getElementById('tel-radius-err').textContent = formatUncertainty(m.radius_earth, 3, ' R\u2295') || 'NOMINAL';
-      document.getElementById('tel-radius-earth').textContent = `${r.toFixed(2)}\u00d7 R\u2295`;
-      document.getElementById('tel-radius-bounds').textContent = `${rLo.toFixed(2)}\u2013${rUp.toFixed(2)} R\u2295`;
-      document.getElementById('tel-radius-km').textContent = `${Math.round(r * IAU.R_EARTH_KM).toLocaleString()} km`;
-
-      const rToSvgR = (val) => Math.max(4, Math.min(64, (Math.log10(Math.max(0.25, val) + 1) / Math.log10(IAU.R_JUP_REARTH + 1)) * 62));
-      const svgR = rToSvgR(r);
-      const svgROuter = rToSvgR(rUp);
-      const svgRInner = rToSvgR(rLo);
-      document.getElementById('svg-radius-fill').setAttribute('r', svgR.toFixed(1));
-      document.getElementById('svg-radius-err-outer').setAttribute('r', svgROuter.toFixed(1));
-      document.getElementById('svg-radius-err-inner').setAttribute('r', svgRInner.toFixed(1));
-      const bandEl = document.getElementById('svg-radius-err-band');
-      bandEl.setAttribute('r', ((svgROuter + svgRInner) * 0.5).toFixed(1));
-      bandEl.setAttribute('stroke-width', Math.max(1.5, svgROuter - svgRInner).toFixed(1));
-
-      // Module 02: Temperature & Insolation
-      const tErr = Math.abs(m.eq_temp_k.err_upper || 0);
-      const tUp = tVal + tErr;
-      const tLo = Math.max(40, tVal - Math.abs(m.eq_temp_k.err_lower || tErr));
-      document.getElementById('tel-temp-main').textContent = formatTemp(tVal);
-      document.getElementById('tel-temp-sub').textContent = astro.eq_temp_derived
-        ? `DERIVED (A_B=0) // ${p.visual.thermal_regime.toUpperCase()}`
-        : `${formatUncertainty(m.eq_temp_k, 0, ' K')} // ${p.visual.thermal_regime.toUpperCase()}`.trim();
-      document.getElementById('tel-temp-pill').textContent = `${formatTemp(tVal)}${tErr ? ` \u00b1${tErr}` : ''}`;
-
-      const tempToPct = (tk) => Math.max(4, Math.min(96, ((Math.log10(Math.max(50, tk)) - Math.log10(50)) / (Math.log10(4200) - Math.log10(50))) * 100));
-      const pct = tempToPct(tVal);
-      const pctLo = tempToPct(tLo);
-      const pctUp = tempToPct(tUp);
-      document.getElementById('tel-temp-marker').style.left = `${pct.toFixed(1)}%`;
-
-      const bracketEl = document.getElementById('tel-temp-err-bracket');
-      if (tErr > 0) {
-        bracketEl.classList.remove('hidden');
-        bracketEl.style.left = `${pctLo.toFixed(1)}%`;
-        bracketEl.style.width = `${Math.max(1.8, pctUp - pctLo).toFixed(1)}%`;
-      } else {
-        bracketEl.classList.add('hidden');
-      }
-
-      document.getElementById('tel-insolation').textContent = m.insolation_earth
-        ? `${m.insolation_earth.value.toLocaleString()} S\u2295${astro.insolation_derived ? ' [DERIVED]' : ''}`
-        : 'NULL // UNMEASURED';
-
-      // Module 03: Orbit & Mass
-      const per = m.orbital_period_days.value;
-      document.getElementById('tel-period').textContent = per < 10 ? `${per.toFixed(3)} d` : `${per.toFixed(1)} d`;
-      document.getElementById('tel-sma').textContent = `${m.semi_major_axis_au.value} AU`;
-      const ecc = m.eccentricity ? m.eccentricity.value : 0;
-      document.getElementById('tel-ecc').textContent = ecc.toFixed(3);
-
-      const rx = 46;
-      const ry = Math.max(14, rx * Math.sqrt(1 - Math.pow(Math.min(0.92, ecc), 2)));
-      const focalOffset = Math.sqrt(Math.max(0, rx * rx - ry * ry));
-      const ellipseEl = document.getElementById('svg-orbit-ellipse');
-      ellipseEl.setAttribute('rx', rx.toFixed(1));
-      ellipseEl.setAttribute('ry', ry.toFixed(1));
-      ellipseEl.setAttribute('cx', (65 - focalOffset).toFixed(1));
-      document.getElementById('svg-orbit-star').setAttribute('cx', '65');
-      document.getElementById('svg-orbit-star-glow').setAttribute('cx', '65');
-
-      const massBadge = document.getElementById('tel-mass-badge');
-      const massPointEl = document.getElementById('tel-mass-point');
-      const massBandEl = document.getElementById('tel-mass-err-band');
-
-      if (m.mass_earth && m.mass_earth.value !== null) {
-        const mv = m.mass_earth.value;
-        const mUp = mv + Math.abs(m.mass_earth.err_upper || 0);
-        const mLo = Math.max(0.01, mv - Math.abs(m.mass_earth.err_lower || 0));
-        const valFmt = mv >= 100 ? Math.round(mv).toLocaleString() : mv.toFixed(2);
-        const errFmt = formatUncertainty(m.mass_earth, mv >= 100 ? 0 : 2, ' M\u2295');
-        document.getElementById('tel-mass').textContent = `${limitPrefix}${valFmt} ${errFmt}`;
-        document.getElementById('tel-mass').className = 'text-amber-300 font-semibold text-[10px]';
-
-        if (astro.is_lower_limit) {
-          massBadge.textContent = 'MIN MASS (Msini)';
-          massBadge.className = 'text-[9px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/35';
-        } else {
-          massBadge.textContent = 'TRUE MASS';
-          massBadge.className = 'text-[9px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35';
-        }
-
-        const massToPct = (val) => Math.max(3, Math.min(96, ((Math.log10(Math.max(0.1, val)) - Math.log10(0.1)) / (Math.log10(5000) - Math.log10(0.1))) * 100));
-        const mPct = massToPct(mv);
-        const mPctLo = massToPct(mLo);
-        const mPctUp = massToPct(mUp);
-        massPointEl.style.left = `${mPct.toFixed(1)}%`;
-
-        if (Math.abs(m.mass_earth.err_upper || 0) > 0 || Math.abs(m.mass_earth.err_lower || 0) > 0) {
-          massBandEl.classList.remove('hidden');
-          massBandEl.style.left = `${mPctLo.toFixed(1)}%`;
-          massBandEl.style.width = `${Math.max(2.0, mPctUp - mPctLo).toFixed(1)}%`;
-        } else {
-          massBandEl.classList.add('hidden');
-        }
-      } else {
-        document.getElementById('tel-mass').textContent = 'NULL // UNMEASURED';
-        document.getElementById('tel-mass').className = 'text-slate-500';
-        massBadge.textContent = 'NO MASS DATA';
-        massBadge.className = 'text-[9px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700';
-        massPointEl.style.left = '6%';
-        massBandEl.classList.add('hidden');
-      }
-
-      // Module 04: Star & Derived Astrophysics
-      const starHex = kelvinToHex(star.teff_k);
-      document.getElementById('tel-star-dot').style.background = starHex;
-      document.getElementById('tel-star-spec').textContent = star.spectral_type;
-      document.getElementById('tel-star-teff').textContent = `${Math.round(star.teff_k).toLocaleString()} K`;
-      document.getElementById('tel-star-rad').textContent = `${star.radius_solar.toFixed(2)} R\u2609`;
-      document.getElementById('tel-star-mass').textContent = `${star.mass_solar.toFixed(2)} M\u2609`;
-
-      const gravStr = astro.surface_gravity_g !== null
-        ? `${limitPrefix}${astro.surface_gravity_g.toFixed(2)}${astro.surface_gravity_err ? ` \u00b1${astro.surface_gravity_err.toFixed(2)}` : ''} g\u2295`
-        : 'N/A';
-      const densStr = astro.density_gcm3 !== null
-        ? `${limitPrefix}${astro.density_gcm3.toFixed(2)}${astro.density_err ? ` \u00b1${astro.density_err.toFixed(2)}` : ''} g/cm\u00b3${astro.density_derived ? ' [DERIVED]' : ''}`
-        : 'N/A';
-      const vEscStr = astro.escape_vel_kms !== null
-        ? `${limitPrefix}${astro.escape_vel_kms.toFixed(2)} km/s`
-        : 'N/A';
-      const rocheStr = astro.roche_fluid_au !== null
-        ? `${astro.roche_fluid_au.toFixed(4)} AU (${(astro.roche_ratio * 100).toFixed(1)}% a)`
-        : 'N/A';
-
-      document.getElementById('derived-physics-box').innerHTML = `
-        <div class="flex justify-between"><span class="text-slate-400">GRAVITY / DENSITY:</span><span class="text-sky-300">${gravStr} &bull; ${densStr}</span></div>
-        <div class="flex justify-between"><span class="text-slate-400">ESCAPE VELOCITY:</span><span class="text-amber-300">${vEscStr}</span></div>
-        <div class="flex justify-between"><span class="text-slate-400">FLUID ROCHE LIMIT:</span><span class="${astro.roche_ratio > 0.85 ? 'text-rose-400 font-semibold' : 'text-slate-300'}">${rocheStr}</span></div>
-      `;
-
-      const yrStr = p.discovery.year ? ` (${p.discovery.year})` : '';
-      document.getElementById('tel-disc-method').textContent = `${p.discovery.method}${yrStr}`;
-      document.getElementById('tel-disc-fac').textContent = p.discovery.facility;
-
-      if (mainMode === 'schema') {
-        renderSchemaView(p);
-      }
-    }
-
-    function getFilteredAndSortedPlanets() {
-      const q = (document.getElementById('hud-search')?.value || '').trim().toLowerCase();
-      const sortBy = document.getElementById('hud-sort')?.value || 'name';
-
-      const filtered = EXOPLANETS.filter((p) => {
-        const matchesClass = currentFilter === 'ALL' || p.visual.planet_class === currentFilter;
-        const matchesQuery = !q ||
-          p.pl_name.toLowerCase().includes(q) ||
-          p.hostname.toLowerCase().includes(q) ||
-          p.visual.planet_class.toLowerCase().includes(q);
-        return matchesClass && matchesQuery;
-      });
-
-      filtered.sort((a, b) => {
-        if (sortBy === 'radius_desc') {
-          return (b.measured.radius_earth.value || 0) - (a.measured.radius_earth.value || 0);
-        }
-        if (sortBy === 'temp_desc') {
-          return (b.measured.eq_temp_k.value || 0) - (a.measured.eq_temp_k.value || 0);
-        }
-        if (sortBy === 'dist_asc') {
-          const da = a.measured.host_star.distance_pc > 0 ? a.measured.host_star.distance_pc : 999999;
-          const db = b.measured.host_star.distance_pc > 0 ? b.measured.host_star.distance_pc : 999999;
-          return da - db;
-        }
-        return a.pl_name.localeCompare(b.pl_name);
-      });
-
-      return filtered;
-    }
-
-    function renderTargetList() {
-      const listEl = document.getElementById('hud-target-list');
-      const countEl = document.getElementById('left-filter-count');
-      const sectorEl = document.getElementById('left-sector-title');
-      const capNoteEl = document.getElementById('hud-target-cap-note');
-      if (!listEl) return;
-
-      const filtered = getFilteredAndSortedPlanets();
-      const MAX_VISIBLE_ROWS = 60;
-      const visibleSlice = filtered.slice(0, MAX_VISIBLE_ROWS);
-
-      if (sectorEl) sectorEl.textContent = `CATALOG DIRECTORY [${EXOPLANETS.length.toLocaleString()}]`;
-      if (countEl) countEl.textContent = `${filtered.length.toLocaleString()} MATCHED`;
-      if (capNoteEl) {
-        if (filtered.length > MAX_VISIBLE_ROWS) {
-          capNoteEl.textContent = `Showing top ${MAX_VISIBLE_ROWS} of ${filtered.length.toLocaleString()} matches — refine search to narrow.`;
-          capNoteEl.classList.remove('hidden');
-        } else {
-          capNoteEl.classList.add('hidden');
-        }
-      }
-
-      if (visibleSlice.length === 0) {
-        listEl.innerHTML = `<div class="text-xs font-mono text-slate-500 py-4 text-center">No matching exoplanets in catalog.</div>`;
-        return;
-      }
-
-      listEl.innerHTML = visibleSlice.map((p) => {
-        const isSelected = currentPlanet && p.id === currentPlanet.id;
-        return `
-          <button type="button" onclick="selectPlanetById('${p.id.replace(/'/g, "\\'")}')"
-            class="w-full text-left px-2.5 py-2 rounded-lg border transition-all flex items-center justify-between gap-2 ${
-              isSelected
-                ? 'bg-sky-500/20 border-sky-400/70 text-white shadow-[0_0_12px_rgba(56,189,248,0.18)]'
-                : 'bg-[#03050a]/65 border-slate-800/80 text-slate-300 hover:border-sky-500/40 hover:bg-slate-900/70'
-            }">
-            <div class="min-w-0">
-              <div class="font-mono text-xs font-semibold truncate">${p.pl_name}</div>
-              <div class="font-mono text-[10px] text-slate-400 truncate">${p.hostname} &bull; ${p.visual.planet_class}</div>
-            </div>
-            <div class="text-right font-mono text-[10px] shrink-0">
-              <div class="text-sky-300 font-semibold">${p.measured.radius_earth.value.toFixed(2)} R&#8853;</div>
-              <div class="text-amber-300/90">${formatTemp(p.measured.eq_temp_k.value)}</div>
-            </div>
-          </button>
-        `;
-      }).join('');
-    }
-
-    function selectPlanetById(id) {
-      const found = EXOPLANETS.find((p) => p.id === id);
-      if (!found) return;
-      currentPlanet = found;
-      meanAnomaly = 0.65;
-      applyPlanetToScene(currentPlanet);
-      updateTelemetryHUD(currentPlanet);
-      renderTargetList();
-      if (mainMode === 'schema') {
-        renderSchemaView(currentPlanet);
-      }
-    }
-
-    function stepPlanet(delta) {
-      if (!EXOPLANETS.length || !currentPlanet) return;
-      const idx = EXOPLANETS.findIndex((p) => p.id === currentPlanet.id);
-      const nextIdx = (idx + delta + EXOPLANETS.length) % EXOPLANETS.length;
-      selectPlanetById(EXOPLANETS[nextIdx].id);
-    }
-
-    function setClassFilter(cls) {
-      currentFilter = cls;
-      document.querySelectorAll('.filter-pill').forEach((btn) => {
-        const active = btn.dataset.filter === cls;
-        btn.className = active
-          ? 'filter-pill px-2 py-1 rounded text-[10px] font-mono bg-sky-500/25 text-sky-200 border border-sky-400/50'
-          : 'filter-pill px-2 py-1 rounded text-[10px] font-mono bg-slate-900/70 text-slate-400 border border-slate-800 hover:text-white';
-      });
-      renderTargetList();
-    }
-
-    function toggleLayer(name) {
-      layers[name] = !layers[name];
-      const active = layers[name];
-      const btn = document.getElementById(`btn-layer-${name}`);
-      if (btn) {
-        btn.className = active
-          ? `${name === 'pins' ? 'col-span-2 ' : ''}px-2.5 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/50 text-sky-200 text-left flex items-center justify-between`
-          : `${name === 'pins' ? 'col-span-2 ' : ''}px-2.5 py-1.5 rounded-lg bg-slate-900/75 border border-slate-700/80 text-slate-400 hover:text-white text-left flex items-center justify-between`;
-        const statusSpan = btn.lastElementChild;
-        if (statusSpan) {
-          statusSpan.textContent = active ? 'ON' : 'OFF';
-          statusSpan.className = active ? 'text-[9px] text-sky-300' : 'text-[9px]';
-        }
-      }
-
-      if (name === 'grid' && latLonGridMesh) latLonGridMesh.visible = active;
-      if (name === 'ecliptic' && orbitalRingGroup) orbitalRingGroup.visible = active;
-      if (name === 'magneto' && rocheShellMesh) rocheShellMesh.visible = active;
-      if (name === 'pins') updateScannerCalloutPins();
-    }
-
-    function setGhostScale(mode) {
-      ghostScaleMode = mode;
-      document.querySelectorAll('.ghost-btn').forEach((btn) => {
-        const active = btn.dataset.ghost === mode;
-        btn.className = active
-          ? 'ghost-btn py-1.5 rounded bg-sky-500/25 border border-sky-400/50 text-white font-semibold'
-          : 'ghost-btn py-1.5 rounded bg-slate-900/80 border border-slate-700 text-slate-400 hover:text-white';
-      });
-      updateGhostScaleMesh(true);
-    }
-
-    function toggleTempUnit() {
-      useCelsius = !useCelsius;
-      const btn = document.getElementById('btn-temp-unit');
-      if (btn) btn.textContent = useCelsius ? 'UNIT: \u00b0C / K' : 'UNIT: K / \u00b0C';
-      updateTelemetryHUD(currentPlanet);
-      renderTargetList();
-      if (mainMode === 'cartography') renderCartographyView();
-    }
-
-    function setTimeWarp(factor) {
-      timeWarpFactor = factor;
-      document.querySelectorAll('.warp-btn').forEach((btn) => {
-        const active = Number(btn.dataset.warp) === factor;
-        btn.className = active
-          ? 'warp-btn px-2 py-0.5 rounded text-[10px] font-mono bg-amber-500/25 text-amber-200 border border-amber-400/50 font-semibold'
-          : 'warp-btn px-2 py-0.5 rounded text-[10px] font-mono bg-slate-900 text-slate-400 border border-slate-800 hover:text-white';
-      });
-    }
-
-    function toggleHudFocus() {
-      hudFocusActive = !hudFocusActive;
-      document.body.classList.toggle('hud-focus-active', hudFocusActive);
-      const leftTab = document.getElementById('edge-tab-left');
-      const rightTab = document.getElementById('edge-tab-right');
-      if (leftTab && rightTab) {
-        if (hudFocusActive) {
-          leftTab.classList.remove('-translate-x-full', 'opacity-0', 'pointer-events-none');
-          leftTab.classList.add('translate-x-0', 'opacity-100', 'pointer-events-auto');
-          rightTab.classList.remove('translate-x-full', 'opacity-0', 'pointer-events-none');
-          rightTab.classList.add('translate-x-0', 'opacity-100', 'pointer-events-auto');
-        } else {
-          leftTab.classList.add('-translate-x-full', 'opacity-0', 'pointer-events-none');
-          leftTab.classList.remove('translate-x-0', 'opacity-100', 'pointer-events-auto');
-          rightTab.classList.add('translate-x-full', 'opacity-0', 'pointer-events-none');
-          rightTab.classList.remove('translate-x-0', 'opacity-100', 'pointer-events-auto');
-        }
-      }
-    }
-
-    function switchMainMode(mode) {
-      mainMode = mode;
-      const views = {
-        scanner: document.getElementById('view-scanner'),
-        cartography: document.getElementById('view-cartography'),
-        schema: document.getElementById('view-schema')
-      };
-      Object.entries(views).forEach(([k, el]) => {
-        if (!el) return;
-        if (k === mode) el.classList.remove('hidden');
-        else el.classList.add('hidden');
-      });
-
-      ['scanner', 'cartography', 'schema'].forEach((k) => {
-        const btn = document.getElementById(`dock-${k}`);
-        if (!btn) return;
-        btn.className = k === mode
-          ? 'flex-1 py-2 px-2.5 rounded-xl font-mono text-[10px] sm:text-xs font-semibold tracking-wider transition-all bg-sky-500/25 text-sky-200 border border-sky-400/50'
-          : 'flex-1 py-2 px-2.5 rounded-xl font-mono text-[10px] sm:text-xs font-semibold tracking-wider transition-all text-slate-400 hover:text-white hover:bg-slate-900/60';
-      });
-
-      if (mode === 'cartography') renderCartographyView();
-      if (mode === 'schema') renderSchemaView(currentPlanet);
-      updateScannerCalloutPins();
-    }
-
-    function renderCartographyView() {
-      const svg = document.getElementById('cartography-scatter');
-      const cardsEl = document.getElementById('cartography-cards');
-      const footerEl = document.getElementById('cartography-footer');
-      if (!svg || !cardsEl) return;
-
-      const regimeColors = {
-        Cryo: '#38bdf8',
-        Temperate: '#10b981',
-        Torrid: '#f59e0b',
-        'Ultra-Hot': '#f43f5e'
-      };
-
-      const plotSlice = EXOPLANETS.slice(0, 600);
-      const padL = 62, padR = 24, padT = 22, padB = 38;
-      const plotW = 960 - padL - padR;
-      const plotH = 310 - padT - padB;
-
-      const xPos = (t) => {
-        const clamped = Math.max(80, Math.min(4000, safeNumber(t, 300)));
-        const frac = (Math.log10(clamped) - Math.log10(80)) / (Math.log10(4000) - Math.log10(80));
-        return padL + frac * plotW;
-      };
-      const yPos = (r) => {
-        const clamped = Math.max(0.25, Math.min(30, safeNumber(r, 1)));
-        const frac = (Math.log10(clamped) - Math.log10(0.25)) / (Math.log10(30) - Math.log10(0.25));
-        return padT + plotH - frac * plotH;
-      };
-
-      let gridSvg = `
-        <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="rgba(2,6,23,0.55)" stroke="#1e293b" />
-        <text x="${padL + plotW / 2}" y="302" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">EQUILIBRIUM TEMPERATURE (LOG K)</text>
-        <text x="16" y="${padT + plotH / 2}" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="JetBrains Mono" transform="rotate(-90 16 ${padT + plotH / 2})">RADIUS (LOG R&#8853;)</text>
-      `;
-
-      const dotsSvg = plotSlice.map((p) => {
-        const cx = xPos(p.measured.eq_temp_k.value);
-        const cy = yPos(p.measured.radius_earth.value);
-        const col = regimeColors[p.visual.thermal_regime] || '#38bdf8';
-        const isSel = currentPlanet && p.id === currentPlanet.id;
-        return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${isSel ? 6 : 3.6}" fill="${col}" fill-opacity="${isSel ? 0.95 : 0.72}" stroke="${isSel ? '#ffffff' : 'none'}" stroke-width="1.5" />`;
-      }).join('');
-
-      svg.innerHTML = gridSvg + dotsSvg;
-
-      const cardSlice = EXOPLANETS.slice(0, 48);
-      cardsEl.innerHTML = cardSlice.map((p) => {
-        const isSel = currentPlanet && p.id === currentPlanet.id;
-        return `
-          <button type="button" onclick="selectPlanetById('${p.id.replace(/'/g, "\\'")}'); switchMainMode('scanner');"
-            class="text-left p-3 rounded-xl border transition-all ${
-              isSel ? 'bg-sky-500/20 border-sky-400' : 'bg-[#03050a]/75 border-slate-800 hover:border-sky-500/40'
-            }">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-mono text-xs font-bold text-white truncate">${p.pl_name}</span>
-              <span class="font-mono text-[10px] text-sky-300">${p.measured.radius_earth.value.toFixed(2)} R&#8853;</span>
-            </div>
-            <div class="font-mono text-[10px] text-slate-400 mt-1">${p.hostname} &bull; ${formatTemp(p.measured.eq_temp_k.value)}</div>
-          </button>
-        `;
-      }).join('');
-
-      if (footerEl) {
-        footerEl.innerHTML = `
-          <span>Plotted ${plotSlice.length.toLocaleString()} of ${EXOPLANETS.length.toLocaleString()} catalog worlds</span>
-          <span>Showing ${cardSlice.length} quick-select cards</span>
-        `;
-      }
-    }
-
-    function renderSchemaView(p) {
-      const target = p || currentPlanet;
-      const titleEl = document.getElementById('schema-header-title');
-      const codeEl = document.getElementById('schema-code-block');
-      if (!target || !codeEl) return;
-      if (titleEl) titleEl.textContent = `${target.pl_name} \u2014 NORMALIZED SCHEMA RECORD`;
-      codeEl.textContent = JSON.stringify(target, null, 2);
-    }
-
-    function copyCurrentSchema() {
-      const codeEl = document.getElementById('schema-code-block');
-      const btn = document.getElementById('btn-copy-json');
-      if (!codeEl) return;
-      const ta = document.createElement('textarea');
-      ta.value = codeEl.textContent;
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        if (btn) {
-          const prev = btn.textContent;
-          btn.textContent = 'COPIED TO CLIPBOARD';
-          setTimeout(() => { btn.textContent = prev; }, 1600);
-        }
-      } catch (_) {}
-      document.body.removeChild(ta);
-    }
-
-    async function loadExoplanetsCatalog() {
       try {
         const res = await fetch('./exoplanets.json', { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const rawList = Array.isArray(data) ? data : (Array.isArray(data.planets) ? data.planets : null);
-        if (!rawList || rawList.length === 0) throw new Error('Empty exoplanets.json catalog');
+        const payload = await res.json();
+        const rawList = Array.isArray(payload) ? payload : (Array.isArray(payload.planets) ? payload.planets : []);
 
-        EXOPLANETS = rawList.map((item, idx) => normalizePlanetRecord(item, idx));
-        currentPlanet = pickDefaultPlanet(EXOPLANETS);
-        updateDatasetSourceBadge(true, EXOPLANETS.length);
-        renderTargetList();
-        updateTelemetryHUD(currentPlanet);
-        applyPlanetToScene(currentPlanet);
-        if (mainMode === 'cartography') renderCartographyView();
-        if (mainMode === 'schema') renderSchemaView(currentPlanet);
-      } catch (_) {
-        updateDatasetSourceBadge(false, EXOPLANETS.length);
-        renderTargetList();
+        if (rawList.length > 0) {
+          EXOPLANETS = rawList.map(normalizeRecord);
+          badgeEl.textContent = `LIVE NASA ARCHIVE [${EXOPLANETS.length.toLocaleString()}]`;
+          badgeEl.className = 'badge live';
+          applyCatalogFilters();
+
+          const liveDefault = EXOPLANETS.find((p) => p.pl_name === 'Kepler-186 f') || EXOPLANETS[0];
+          if (liveDefault) selectPlanet(liveDefault, true);
+        } else {
+          badgeEl.textContent = `SAMPLE FALLBACK [${EXOPLANETS.length}]`;
+          badgeEl.className = 'badge fallback';
+        }
+      } catch (err) {
+        badgeEl.textContent = `SAMPLE FALLBACK [${EXOPLANETS.length}]`;
+        badgeEl.className = 'badge fallback';
       }
     }
 
-    window.addEventListener('keydown', (e) => {
-      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
-      if (e.key === 'h' || e.key === 'H') {
-        toggleHudFocus();
-      } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-        stepPlanet(1);
-      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-        stepPlanet(-1);
-      }
-    });
-
-    window.addEventListener('DOMContentLoaded', () => {
-      updateDatasetSourceBadge(false, EXOPLANETS.length);
-      renderTargetList();
-      updateTelemetryHUD(currentPlanet);
-      initThreeScene();
-      applyPlanetToScene(currentPlanet);
-      animate();
-      loadExoplanetsCatalog();
-    });
+    initCatalog();
+    animate();
   </script>
 </body>
 </html>

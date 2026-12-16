@@ -1,6 +1,8 @@
 import json
 import math
 import re
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -236,15 +238,30 @@ def derive_visual(radius_earth: float | None, eq_temp_k: float | None, st_teff_k
     }
 
 
-def fetch_pscomppars(limit: int | None = None) -> list[dict]:
+def fetch_pscomppars(limit: int | None = None, retries: int = 3, timeout: int = 120) -> list[dict]:
     select_clause = ", ".join(COLUMNS)
-    top_clause = f"TOP {int(limit)} " if limit else ""
+    top_clause = f"TOP {int(limit)} " if limit is not None else ""
     adql = f"SELECT {top_clause}{select_clause} FROM pscomppars ORDER BY pl_name ASC"
     params = urllib.parse.urlencode({"query": adql, "format": "json"})
     url = f"{TAP_SYNC_URL}?{params}"
     req = urllib.request.Request(url, headers={"User-Agent": "VisualExoplanetDirectory/2.0"})
-    with urllib.request.urlopen(req, timeout=90) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+
+    last_err: Exception | None = None
+    for attempt in range(1, retries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                raw_text = resp.read().decode("utf-8")
+            parsed = json.loads(raw_text)
+            if not isinstance(parsed, list):
+                raise RuntimeError(f"Unexpected TAP JSON payload type ({type(parsed).__name__}): {raw_text[:300]}")
+            return parsed
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, RuntimeError) as exc:
+            last_err = exc
+            if attempt < retries:
+                sleep_s = 2 ** attempt
+                print(f"TAP fetch attempt {attempt}/{retries} failed ({exc}); retrying in {sleep_s}s...")
+                time.sleep(sleep_s)
+    raise RuntimeError(f"Failed to fetch pscomppars after {retries} attempts") from last_err
 
 
 def transform_row(row: dict) -> dict:
@@ -354,6 +371,9 @@ def transform_row(row: dict) -> dict:
 def main(output_path: str = "exoplanets.json", limit: int | None = None):
     raw_rows = fetch_pscomppars(limit=limit)
     planets = [transform_row(r) for r in raw_rows if r.get("pl_name")]
+    if not planets:
+        raise RuntimeError("No valid exoplanet records were produced from pscomppars.")
+
     payload = {
         "schema_version": "2.0.0",
         "source": "NASA Exoplanet Archive (pscomppars)",
@@ -361,9 +381,17 @@ def main(output_path: str = "exoplanets.json", limit: int | None = None):
         "count": len(planets),
         "planets": planets,
     }
+
     out = Path(output_path)
-    out.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
-    print(f"Wrote {len(planets)} exoplanets to {out.resolve()}")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = out.with_name(f"{out.name}.tmp")
+    tmp_path.write_text(json.dumps(payload, separators=(",", ":"), allow_nan=False), encoding="utf-8")
+    tmp_path.replace(out)
+
+    print(
+        f"Wrote {payload['count']} exoplanets (from {len(raw_rows)} raw rows) "
+        f"from '{planets[0]['pl_name']}' to '{planets[-1]['pl_name']}' -> {out.resolve()}"
+    )
 
 
 if __name__ == "__main__":

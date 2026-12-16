@@ -64,7 +64,7 @@ def slugify(name: str) -> str:
 
 
 def num_or_none(val):
-    if val is None:
+    if val is None or val == "":
         return None
     try:
         f = float(val)
@@ -73,8 +73,10 @@ def num_or_none(val):
         return None
 
 
-def metric_obj(val, err_up=None, err_lo=None):
+def metric_obj(val, err_up=None, err_lo=None, fallback_val=None):
     v = num_or_none(val)
+    if v is None:
+        v = num_or_none(fallback_val)
     if v is None:
         return None
     return {
@@ -122,21 +124,18 @@ def compute_derived(
 
     sma = sma_obj["value"] if sma_obj else None
 
-    # Zero-albedo blackbody equilibrium temperature fallback
     eq_temp_derived = False
     if (not eq_temp_obj or eq_temp_obj["value"] is None) and st_teff and st_rad and sma and sma > 0:
         t_calc = st_teff * math.sqrt((st_rad * R_SUN_AU) / (2.0 * sma))
         eq_temp_obj = {"value": round(t_calc, 1), "err_upper": None, "err_lower": None}
         eq_temp_derived = True
 
-    # Insolation fallback
     insol_derived = False
     if (not insol_obj or insol_obj["value"] is None) and st_teff and st_rad and sma and sma > 0:
         s_calc = (st_rad ** 2) * ((st_teff / T_SUN_K) ** 4) / (sma ** 2)
         insol_obj = {"value": round(s_calc, 4), "err_upper": None, "err_lower": None}
         insol_derived = True
 
-    # Surface gravity g / g_earth = M / R^2 with 1-sigma fractional error propagation
     grav_g = None
     grav_err = None
     if m is not None and r is not None and r > 0:
@@ -144,7 +143,6 @@ def compute_derived(
         if m_frac > 0 or r_frac > 0:
             grav_err = round(grav_g * math.sqrt((m_frac ** 2) + ((2.0 * r_frac) ** 2)), 4)
 
-    # Bulk density: official pl_dens or derived 5.514 * M / R^3
     density_gcm3 = dens_obj["value"] if dens_obj else None
     density_err = max(abs(dens_obj["err_upper"] or 0.0), abs(dens_obj["err_lower"] or 0.0)) if dens_obj else None
     density_derived = False
@@ -154,10 +152,8 @@ def compute_derived(
         if m_frac > 0 or r_frac > 0:
             density_err = round(density_gcm3 * math.sqrt((m_frac ** 2) + ((3.0 * r_frac) ** 2)), 4)
 
-    # Escape velocity km/s
     escape_vel = round(V_ESC_EARTH_KMS * math.sqrt(m / r), 3) if (m is not None and r is not None and r > 0) else None
 
-    # Fluid Roche limit in AU
     rho_star = st_dens if st_dens else (
         RHO_SUN_GCM3 * (st_mass / (st_rad ** 3)) if (st_mass and st_rad and st_rad > 0) else RHO_SUN_GCM3
     )
@@ -259,7 +255,7 @@ def transform_row(row: dict) -> dict:
     eq_temp_obj = metric_obj(row.get("pl_eqt"), row.get("pl_eqterr1"), row.get("pl_eqterr2"))
     insol_obj = metric_obj(row.get("pl_insol"), row.get("pl_insolerr1"), row.get("pl_insolerr2"))
     sma_obj = metric_obj(row.get("pl_orbsmax"), row.get("pl_orbsmaxerr1"), row.get("pl_orbsmaxerr2"))
-    ecc_obj = metric_obj(row.get("pl_orbeccen"), row.get("pl_orbeccenerr1"), row.get("pl_orbeccenerr2"))
+    ecc_obj = metric_obj(row.get("pl_orbeccen"), row.get("pl_orbeccenerr1"), row.get("pl_orbeccenerr2"), fallback_val=0.0)
 
     st_teff = num_or_none(row.get("st_teff"))
     st_rad = num_or_none(row.get("st_rad"))
@@ -318,6 +314,24 @@ def transform_row(row: dict) -> dict:
                 "density_gcm3": st_dens,
                 "distance_pc": num_or_none(row.get("sy_dist")),
                 "vmag": num_or_none(row.get("sy_vmag")),
+            },
+        },
+        "future": {
+            "atmosphere": {
+                "detected_species": [],
+                "mean_molecular_weight": None,
+                "surface_pressure_bar": None,
+                "jwst_program_id": None,
+            },
+            "surface_and_dynamics": {
+                "rotation_period_hours": None,
+                "axial_tilt_deg": None,
+                "albedo_geometric": None,
+            },
+            "assets": {
+                "albedo_map_url": None,
+                "height_map_url": None,
+                "spectra_chart_url": None,
             },
         },
         "derived": {

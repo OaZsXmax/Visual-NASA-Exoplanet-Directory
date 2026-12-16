@@ -2848,7 +2848,7 @@
         const declaredCount = safeNumber(data?.count, null);
         if (declaredCount !== null && declaredCount !== rawList.length) {
           console.warn(
-            `[AETHER] exoplanets.json count (${declaredCount}) differs from planets array length (${rawList.length}).`
+            `[AETHER] Truncated/mismatched exoplanets.json: declared count (${declaredCount}) != planets length (${rawList.length}). Re-run fetch_exoplanets.py to regenerate full catalog.`
           );
         }
 

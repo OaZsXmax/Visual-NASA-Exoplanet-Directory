@@ -169,7 +169,7 @@
     <svg id="scanner-pins-svg" class="w-full h-full"></svg>
     <div id="phase-beacon-tag" class="hidden absolute -translate-x-1/2 -translate-y-full pb-2 pointer-events-none">
       <div class="px-2 py-0.5 rounded bg-[#03050a]/85 border border-sky-400/50 backdrop-blur-md text-[9px] font-mono text-sky-300 whitespace-nowrap">
-        KEPLER PHASE // T=6.10d
+        KEPLER PHASE // SYNCING
       </div>
     </div>
   </div>
@@ -2838,10 +2838,19 @@
     async function loadExoplanetsCatalog() {
       try {
         const res = await fetch('./exoplanets.json', { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status} (${res.statusText || 'Fetch error'})`);
         const data = await res.json();
-        const rawList = Array.isArray(data) ? data : (Array.isArray(data.planets) ? data.planets : null);
-        if (!rawList || rawList.length === 0) throw new Error('Empty exoplanets.json catalog');
+        const rawList = Array.isArray(data) ? data : (Array.isArray(data?.planets) ? data.planets : null);
+        if (!rawList || rawList.length === 0) {
+          throw new Error('exoplanets.json contains no planet records');
+        }
+
+        const declaredCount = safeNumber(data?.count, null);
+        if (declaredCount !== null && declaredCount !== rawList.length) {
+          console.warn(
+            `[AETHER] exoplanets.json count (${declaredCount}) differs from planets array length (${rawList.length}).`
+          );
+        }
 
         EXOPLANETS = rawList.map((item, idx) => normalizePlanetRecord(item, idx));
         currentPlanet = pickDefaultPlanet(EXOPLANETS);
@@ -2851,7 +2860,8 @@
         applyPlanetToScene(currentPlanet);
         if (mainMode === 'cartography') renderCartographyView();
         if (mainMode === 'schema') renderSchemaView(currentPlanet);
-      } catch (_) {
+      } catch (err) {
+        console.warn('[AETHER] Falling back to sample catalog; failed to load ./exoplanets.json:', err);
         updateDatasetSourceBadge(false, EXOPLANETS.length);
         renderTargetList();
       }

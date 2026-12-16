@@ -290,9 +290,22 @@
           <span id="left-filter-count" class="text-[10px] font-mono text-slate-400">6 MATCHED</span>
         </div>
 
+        <!-- Curated Browse Shelf Preset -->
+        <div class="flex items-center gap-1.5">
+          <span class="text-[9px] font-mono text-slate-400 uppercase shrink-0">BROWSE:</span>
+          <select id="hud-browse-preset" onchange="applyBrowsePreset()" aria-label="Curated library presets"
+            class="flex-1 min-w-0 bg-[#03050a]/85 border border-sky-500/35 focus:border-sky-400 rounded-lg px-2 py-1 text-[10px] font-mono text-sky-200 focus:outline-none">
+            <option value="ALL">FULL CATALOG LIBRARY</option>
+            <option value="HABITABLE">TEMPERATE ZONE (180-320 K)</option>
+            <option value="NEAREST">NEAREST SYSTEMS (&lt;25 pc)</option>
+            <option value="ULTRAHOT">ULTRA-HOT WORLDS (&gt;1500 K)</option>
+            <option value="ECCENTRIC">ECCENTRIC ORBITS (e &gt; 0.25)</option>
+          </select>
+        </div>
+
         <!-- Live Search, Thermal Filter & Sort Bar -->
         <div class="flex gap-1.5">
-          <input id="hud-search" type="text" oninput="renderTargetList()"
+          <input id="hud-search" type="text" oninput="resetCatalogPage(); renderTargetList()"
             placeholder="Name, star, method, r>2, t<350, d<50..."
             class="flex-1 min-w-0 bg-[#03050a]/85 border border-slate-700/80 focus:border-sky-400 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white placeholder-slate-500 focus:outline-none" />
           <button type="button" onclick="clearSearchFilters()" title="Reset Search & Filters"
@@ -302,7 +315,7 @@
         </div>
 
         <div class="flex gap-1.5">
-          <select id="hud-thermal-filter" onchange="renderTargetList()" aria-label="Filter by thermal regime"
+          <select id="hud-thermal-filter" onchange="resetCatalogPage(); renderTargetList()" aria-label="Filter by thermal regime"
             class="flex-1 min-w-0 bg-[#03050a]/85 border border-slate-700/80 focus:border-sky-400 rounded-lg px-2 py-1 text-[10px] font-mono text-amber-200 focus:outline-none">
             <option value="ALL">TEMP: ALL REGIMES</option>
             <option value="Cryo">CRYO (&lt;200 K)</option>
@@ -310,7 +323,7 @@
             <option value="Torrid">TORRID (350-1400 K)</option>
             <option value="Ultra-Hot">ULTRA-HOT (&gt;1400 K)</option>
           </select>
-          <select id="hud-sort" onchange="renderTargetList()" aria-label="Sort exoplanets"
+          <select id="hud-sort" onchange="resetCatalogPage(); renderTargetList()" aria-label="Sort exoplanets"
             class="bg-[#03050a]/85 border border-slate-700/80 focus:border-sky-400 rounded-lg px-2 py-1 text-[10px] font-mono text-sky-200 focus:outline-none">
             <option value="name">A-Z</option>
             <option value="radius_desc">RADIUS &darr;</option>
@@ -350,9 +363,21 @@
           </button>
         </div>
 
-        <!-- Scrollable Clickable Target List (Capped for 6,000+ catalog smoothness) -->
+        <!-- Scrollable Clickable Target List -->
         <div id="hud-target-list" class="max-h-56 lg:max-h-[250px] overflow-y-auto space-y-1.5 pr-1"></div>
-        <div id="hud-target-cap-note" class="text-[9px] font-mono text-slate-500 hidden"></div>
+
+        <!-- Directory Page Navigation -->
+        <div id="hud-pagination-bar" class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80 text-[10px] font-mono">
+          <button type="button" id="btn-page-prev" onclick="changeCatalogPage(-1)"
+            class="px-2 py-1 rounded bg-slate-900/85 hover:bg-sky-500/20 border border-slate-700/80 hover:border-sky-400/50 text-slate-300 disabled:opacity-35 disabled:pointer-events-none">
+            &larr; PREV
+          </button>
+          <span id="hud-page-indicator" class="text-slate-400">PAGE 1 / 1</span>
+          <button type="button" id="btn-page-next" onclick="changeCatalogPage(1)"
+            class="px-2 py-1 rounded bg-slate-900/85 hover:bg-sky-500/20 border border-slate-700/80 hover:border-sky-400/50 text-slate-300 disabled:opacity-35 disabled:pointer-events-none">
+            NEXT &rarr;
+          </button>
+        </div>
       </div>
 
       <!-- Holographic Overlays & Reference Scale Ghost -->
@@ -1128,6 +1153,8 @@
 
     let currentPlanet = pickDefaultPlanet(EXOPLANETS);
     let currentFilter = 'ALL';
+    let catalogPage = 0;
+    const CATALOG_PAGE_SIZE = 40;
     let useCelsius = false;
     let timeWarpFactor = 10000;
     let mainMode = 'scanner';
@@ -2118,10 +2145,58 @@
       return false;
     }
 
-    function clearSearchFilters() {
+    function resetCatalogPage() {
+      catalogPage = 0;
+    }
+
+    function changeCatalogPage(delta) {
+      catalogPage = Math.max(0, catalogPage + delta);
+      renderTargetList();
+      const listEl = document.getElementById('hud-target-list');
+      if (listEl) listEl.scrollTop = 0;
+    }
+
+    function applyBrowsePreset() {
+      const preset = document.getElementById('hud-browse-preset')?.value || 'ALL';
       const searchEl = document.getElementById('hud-search');
       const thermalEl = document.getElementById('hud-thermal-filter');
       const sortEl = document.getElementById('hud-sort');
+
+      if (searchEl) searchEl.value = '';
+      if (thermalEl) thermalEl.value = 'ALL';
+      if (sortEl) sortEl.value = 'name';
+      currentFilter = 'ALL';
+      document.querySelectorAll('.filter-pill').forEach((btn) => {
+        const active = btn.dataset.filter === 'ALL';
+        btn.className = active
+          ? 'filter-pill px-2 py-1 rounded text-[10px] font-mono bg-sky-500/25 text-sky-200 border border-sky-400/50'
+          : 'filter-pill px-2 py-1 rounded text-[10px] font-mono bg-slate-900/70 text-slate-400 border border-slate-800 hover:text-white';
+      });
+
+      if (preset === 'HABITABLE') {
+        if (searchEl) searchEl.value = 't>=180 t<=320';
+        if (sortEl) sortEl.value = 'dist_asc';
+      } else if (preset === 'NEAREST') {
+        if (searchEl) searchEl.value = 'd>0 d<25';
+        if (sortEl) sortEl.value = 'dist_asc';
+      } else if (preset === 'ULTRAHOT') {
+        if (searchEl) searchEl.value = 't>1500';
+        if (sortEl) sortEl.value = 'temp_desc';
+      } else if (preset === 'ECCENTRIC') {
+        if (searchEl) searchEl.value = 'e>0.25';
+        if (sortEl) sortEl.value = 'radius_desc';
+      }
+
+      resetCatalogPage();
+      renderTargetList();
+    }
+
+    function clearSearchFilters() {
+      const presetEl = document.getElementById('hud-browse-preset');
+      const searchEl = document.getElementById('hud-search');
+      const thermalEl = document.getElementById('hud-thermal-filter');
+      const sortEl = document.getElementById('hud-sort');
+      if (presetEl) presetEl.value = 'ALL';
       if (searchEl) searchEl.value = '';
       if (thermalEl) thermalEl.value = 'ALL';
       if (sortEl) sortEl.value = 'name';
@@ -2198,23 +2273,26 @@
       const listEl = document.getElementById('hud-target-list');
       const countEl = document.getElementById('left-filter-count');
       const sectorEl = document.getElementById('left-sector-title');
-      const capNoteEl = document.getElementById('hud-target-cap-note');
+      const pageIndicatorEl = document.getElementById('hud-page-indicator');
+      const prevBtn = document.getElementById('btn-page-prev');
+      const nextBtn = document.getElementById('btn-page-next');
       if (!listEl) return;
 
       const filtered = getFilteredAndSortedPlanets();
-      const MAX_VISIBLE_ROWS = 60;
-      const visibleSlice = filtered.slice(0, MAX_VISIBLE_ROWS);
+      const totalPages = Math.max(1, Math.ceil(filtered.length / CATALOG_PAGE_SIZE));
+      if (catalogPage >= totalPages) catalogPage = totalPages - 1;
+      const startIdx = catalogPage * CATALOG_PAGE_SIZE;
+      const visibleSlice = filtered.slice(startIdx, startIdx + CATALOG_PAGE_SIZE);
 
       if (sectorEl) sectorEl.textContent = `CATALOG DIRECTORY [${EXOPLANETS.length.toLocaleString()}]`;
       if (countEl) countEl.textContent = `${filtered.length.toLocaleString()} MATCHED`;
-      if (capNoteEl) {
-        if (filtered.length > MAX_VISIBLE_ROWS) {
-          capNoteEl.textContent = `Showing top ${MAX_VISIBLE_ROWS} of ${filtered.length.toLocaleString()} matches — refine search to narrow.`;
-          capNoteEl.classList.remove('hidden');
-        } else {
-          capNoteEl.classList.add('hidden');
-        }
+      if (pageIndicatorEl) {
+        pageIndicatorEl.textContent = filtered.length > 0
+          ? `PAGE ${catalogPage + 1} / ${totalPages.toLocaleString()} (${startIdx + 1}-${startIdx + visibleSlice.length})`
+          : 'PAGE 0 / 0';
       }
+      if (prevBtn) prevBtn.disabled = catalogPage <= 0;
+      if (nextBtn) nextBtn.disabled = catalogPage >= totalPages - 1;
 
       if (visibleSlice.length === 0) {
         listEl.innerHTML = `<div class="text-xs font-mono text-slate-500 py-4 text-center">No matching exoplanets in catalog.</div>`;
@@ -2265,6 +2343,7 @@
 
     function setClassFilter(cls) {
       currentFilter = cls;
+      resetCatalogPage();
       document.querySelectorAll('.filter-pill').forEach((btn) => {
         const active = btn.dataset.filter === cls;
         btn.className = active

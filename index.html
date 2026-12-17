@@ -40,6 +40,7 @@
       --bg-void: #03050a;
       --hud-cyan: #38bdf8;
       --hud-amber: #f59e0b;
+      --hud-emerald: #10b981;
     }
 
     * {
@@ -54,41 +55,55 @@
     }
 
     .optical-vignette {
-      background: radial-gradient(circle at 50% 50%, transparent 50%, rgba(2, 4, 10, 0.86) 100%);
+      background: radial-gradient(circle at 50% 50%, transparent 46%, rgba(2, 4, 10, 0.9) 100%);
       pointer-events: none;
     }
 
     .hud-scanlines {
-      background: linear-gradient(
-        rgba(18, 16, 16, 0) 50%,
-        rgba(0, 0, 0, 0.22) 50%
-      );
-      background-size: 100% 3px;
+      background:
+        linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.24) 50%),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.025) 1px, transparent 1px),
+        linear-gradient(rgba(56, 189, 248, 0.025) 1px, transparent 1px);
+      background-size: 100% 3px, 32px 32px, 32px 32px;
       pointer-events: none;
     }
 
     .hud-glass {
-      background: linear-gradient(145deg, rgba(10, 16, 30, 0.78) 0%, rgba(5, 9, 18, 0.86) 100%);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(56, 189, 248, 0.22);
+      background:
+        linear-gradient(155deg, rgba(12, 22, 42, 0.84) 0%, rgba(5, 10, 20, 0.92) 100%);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(56, 189, 248, 0.25);
       box-shadow:
-        0 8px 32px rgba(0, 0, 0, 0.55),
-        inset 0 0 20px rgba(56, 189, 248, 0.04);
+        0 10px 36px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(14, 165, 233, 0.08),
+        inset 0 1px 0 rgba(186, 230, 253, 0.14),
+        inset 0 0 24px rgba(56, 189, 248, 0.05);
       position: relative;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
     }
 
     .hud-glass:hover {
-      border-color: rgba(56, 189, 248, 0.4);
+      border-color: rgba(56, 189, 248, 0.48);
+      box-shadow:
+        0 12px 40px rgba(0, 0, 0, 0.72),
+        0 0 20px rgba(56, 189, 248, 0.12),
+        inset 0 1px 0 rgba(186, 230, 253, 0.2);
+    }
+
+    .hud-module-focused {
+      border-color: rgba(245, 158, 11, 0.75) !important;
+      box-shadow:
+        0 0 26px rgba(245, 158, 11, 0.2),
+        inset 0 0 18px rgba(245, 158, 11, 0.08) !important;
     }
 
     .hud-glass::before,
     .hud-glass::after {
       content: '';
       position: absolute;
-      width: 9px;
-      height: 9px;
+      width: 11px;
+      height: 11px;
       pointer-events: none;
     }
 
@@ -102,8 +117,8 @@
     .hud-glass::after {
       bottom: -1px;
       right: -1px;
-      border-bottom: 2px solid #38bdf8;
-      border-right: 2px solid #38bdf8;
+      border-bottom: 2px solid #f59e0b;
+      border-right: 2px solid #f59e0b;
     }
 
     ::-webkit-scrollbar {
@@ -176,7 +191,7 @@
 
   <!-- OPTICAL VIGNETTE & SUBTLE SCANLINES -->
   <div class="fixed inset-0 optical-vignette z-10"></div>
-  <div class="fixed inset-0 hud-scanlines z-10 opacity-25"></div>
+  <div class="fixed inset-0 hud-scanlines z-10 opacity-35"></div>
 
   <!-- TOP TELEMETRY RIBBON -->
   <header class="relative z-30 px-4 pt-3 pb-2 pointer-events-none">
@@ -205,8 +220,8 @@
         </div>
       </div>
 
-      <!-- Center: Locked Target Readout (Desktop) -->
-      <div class="hidden xl:flex hud-glass rounded-xl px-6 py-2 pointer-events-auto items-center gap-6">
+      <!-- Center: Locked Target Readout & Interactive Telemetry Strip (Desktop) -->
+      <div class="hidden xl:flex hud-glass rounded-xl px-5 py-2 pointer-events-auto items-center gap-5">
         <div>
           <div class="text-[9px] font-mono text-sky-400 tracking-widest uppercase">LOCKED TARGET DESIGNATION</div>
           <div id="top-planet-name" class="font-display font-bold text-2xl text-white tracking-wider leading-tight">
@@ -226,6 +241,17 @@
           <div id="top-planet-dist" class="font-mono text-xs font-semibold text-amber-300">
             178.50 pc // 582.2 ly
           </div>
+        </div>
+        <div class="h-7 w-px bg-sky-500/25"></div>
+        <div class="flex items-center gap-1">
+          <button type="button" onclick="stepPlanet(-1)" title="Previous Target"
+            class="px-2 py-1 rounded bg-slate-900/90 hover:bg-sky-500/25 border border-slate-700/80 hover:border-sky-400/50 text-[10px] font-mono text-sky-300">
+            &lsaquo; PREV
+          </button>
+          <button type="button" onclick="stepPlanet(1)" title="Next Target"
+            class="px-2 py-1 rounded bg-slate-900/90 hover:bg-sky-500/25 border border-slate-700/80 hover:border-sky-400/50 text-[10px] font-mono text-sky-300">
+            NEXT &rsaquo;
+          </button>
         </div>
       </div>
 
@@ -449,12 +475,37 @@
       </div>
     </aside>
 
-    <!-- CENTER SPACER FOR UNOBSTRUCTED 3D VIEWPORT -->
-    <div class="flex-1 flex flex-col justify-between items-center min-h-[320px] lg:min-h-0 pointer-events-none py-2">
+    <!-- CENTER SPACER FOR UNOBSTRUCTED 3D VIEWPORT & QUICK INSPECTOR DOCK -->
+    <div class="flex-1 flex flex-col justify-between items-center min-h-[320px] lg:min-h-0 pointer-events-none py-2 gap-2">
       <div class="xl:hidden hud-glass rounded-xl px-4 py-2.5 text-center pointer-events-auto">
         <div class="text-[9px] font-mono text-sky-400 tracking-widest uppercase">TARGET LOCKED // CONFIRMED EXOPLANET</div>
         <h1 id="mobile-planet-name" class="font-display font-bold text-2xl sm:text-3xl text-white tracking-wide">Kepler-186 f</h1>
         <p id="mobile-planet-meta" class="text-[11px] font-mono text-slate-300">TERRESTRIAL &bull; 188 K &bull; 178.5 pc</p>
+      </div>
+
+      <!-- Interactive HUD Telemetry Quick-Inspector Pill Bar -->
+      <div class="hidden md:flex flex-col items-center gap-1.5 pointer-events-auto max-w-[540px] w-full">
+        <div class="hud-glass rounded-full px-2 py-1 flex items-center gap-1 text-[10px] font-mono">
+          <button type="button" onclick="focusTelemetryModule('01')" id="hud-quick-01"
+            class="hud-quick-pill px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/40 transition-all">
+            01 SCALE
+          </button>
+          <button type="button" onclick="focusTelemetryModule('02')" id="hud-quick-02"
+            class="hud-quick-pill px-2.5 py-1 rounded-full text-slate-400 hover:text-white transition-all">
+            02 THERMAL
+          </button>
+          <button type="button" onclick="focusTelemetryModule('03')" id="hud-quick-03"
+            class="hud-quick-pill px-2.5 py-1 rounded-full text-slate-400 hover:text-white transition-all">
+            03 ORBIT
+          </button>
+          <button type="button" onclick="focusTelemetryModule('04')" id="hud-quick-04"
+            class="hud-quick-pill px-2.5 py-1 rounded-full text-slate-400 hover:text-white transition-all">
+            04 PHYSICS &amp; SKY
+          </button>
+        </div>
+        <div id="hud-quick-brief" class="px-3.5 py-1 rounded-full bg-[#03050a]/75 border border-sky-500/25 backdrop-blur-md text-[10px] font-mono text-sky-200/90 text-center truncate max-w-full">
+          Radius compares world size against Earth (1 R&#8853;) and Jupiter (11.21 R&#8853;).
+        </div>
       </div>
 
       <div class="mt-auto hidden lg:flex items-center gap-3 px-3.5 py-1 rounded-full bg-[#03050a]/65 border border-sky-500/20 backdrop-blur-md text-[10px] font-mono text-slate-400">
@@ -472,7 +523,7 @@
     <aside class="hud-panel-right w-full lg:w-[380px] xl:w-[410px] flex flex-col gap-3 pointer-events-auto lg:h-full lg:overflow-y-auto pl-0 lg:pl-1">
 
       <!-- MODULE 01: RADIUS & SCALE -->
-      <div class="hud-glass rounded-xl p-3.5">
+      <div id="telemetry-module-01" class="hud-glass rounded-xl p-3.5">
         <div class="flex items-start justify-between">
           <div>
             <span class="text-[9px] font-mono text-sky-400 tracking-widest uppercase">TELEMETRY // 01</span>
@@ -515,7 +566,7 @@
       </div>
 
       <!-- MODULE 02: EQUILIBRIUM TEMPERATURE & INSOLATION -->
-      <div class="hud-glass rounded-xl p-3.5">
+      <div id="telemetry-module-02" class="hud-glass rounded-xl p-3.5">
         <div class="flex items-start justify-between">
           <div>
             <span class="text-[9px] font-mono text-sky-400 tracking-widest uppercase">TELEMETRY // 02</span>
@@ -553,7 +604,7 @@
       </div>
 
       <!-- MODULE 03: ORBITAL ELLIPSE & MASS -->
-      <div class="hud-glass rounded-xl p-3.5">
+      <div id="telemetry-module-03" class="hud-glass rounded-xl p-3.5">
         <div class="flex items-start justify-between">
           <div>
             <span class="text-[9px] font-mono text-sky-400 tracking-widest uppercase">TELEMETRY // 03</span>
@@ -603,7 +654,7 @@
       </div>
 
       <!-- MODULE 04: CHARACTERISTIC PROFILE, HOST STAR, DERIVED PHYSICS & VISUALIZERS -->
-      <div class="hud-glass rounded-xl p-3.5 space-y-2.5">
+      <div id="telemetry-module-04" class="hud-glass rounded-xl p-3.5 space-y-2.5">
         <div class="flex items-center justify-between">
           <div>
             <span class="text-[9px] font-mono text-sky-400 tracking-widest uppercase">TELEMETRY // 04</span>
@@ -1513,6 +1564,7 @@
     let mainMode = 'scanner';
     let hudFocusActive = false;
     let module04Subtab = 'hill';
+    let activeQuickModule = '01';
 
     const layers = {
       grid: true,
@@ -1556,6 +1608,59 @@
         return `\u00b1${upAbs.toFixed(decimals)}${unit}`;
       }
       return `+${upAbs.toFixed(decimals)} / -${loAbs.toFixed(decimals)}${unit}`;
+    }
+
+    function focusTelemetryModule(modId) {
+      activeQuickModule = modId;
+      document.querySelectorAll('.hud-quick-pill').forEach((btn) => {
+        const isTarget = btn.id === `hud-quick-${modId}`;
+        btn.className = isTarget
+          ? 'hud-quick-pill px-2.5 py-1 rounded-full bg-sky-500/25 text-sky-200 border border-sky-400/50 transition-all'
+          : 'hud-quick-pill px-2.5 py-1 rounded-full text-slate-400 hover:text-white transition-all';
+      });
+
+      ['01', '02', '03', '04'].forEach((id) => {
+        const el = document.getElementById(`telemetry-module-${id}`);
+        if (!el) return;
+        if (id === modId) {
+          el.classList.add('hud-module-focused');
+          el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } else {
+          el.classList.remove('hud-module-focused');
+        }
+      });
+
+      updateQuickBriefText();
+    }
+
+    function updateQuickBriefText() {
+      const briefEl = document.getElementById('hud-quick-brief');
+      if (!briefEl || !currentPlanet) return;
+      const m = currentPlanet.measured;
+      const astro = currentPlanet.derived || computeAstrophysics(m, currentPlanet);
+      const r = m.radius_earth?.value;
+      const t = m.eq_temp_k?.value;
+      const per = m.orbital_period_days?.value;
+      const ecc = m.eccentricity?.value ?? 0;
+
+      if (activeQuickModule === '01') {
+        briefEl.textContent = r !== null
+          ? `Scale: ${r.toFixed(2)} R\u2295 (${Math.round(r * IAU.R_EARTH_KM).toLocaleString()} km radius) compared against Earth & Jupiter.`
+          : 'Radius unmeasured in archive; compare using scale reference ghost.';
+      } else if (activeQuickModule === '02') {
+        const insol = m.insolation_earth?.value;
+        briefEl.textContent = t !== null
+          ? `Thermal: ${formatTemp(t)} (${currentPlanet.visual.thermal_regime})${insol !== null ? ` \u2022 ${insol.toLocaleString()} S\u2295 starlight flux` : ''}.`
+          : 'Equilibrium temperature unavailable for this target.';
+      } else if (activeQuickModule === '03') {
+        briefEl.textContent = per !== null
+          ? `Orbit: ${per < 10 ? per.toFixed(3) : per.toFixed(1)} d period \u2022 eccentricity e=${ecc.toFixed(3)} (0=circle).`
+          : 'Orbital period unmeasured in catalog.';
+      } else {
+        const grav = astro.surface_gravity_g !== null ? `${astro.surface_gravity_g.toFixed(2)} g\u2295` : 'g N/A';
+        const hill = astro.hill_radius_au ? `r_H=${astro.hill_radius_au.toFixed(5)} AU` : 'r_H N/A';
+        briefEl.textContent = `Physics & Sky: ${grav} \u2022 ${hill} \u2022 ${m.host_star.spectral_type}.`;
+      }
     }
 
     // =========================================================================
@@ -2657,6 +2762,8 @@
       const yrStr = p.discovery.year ? ` (${p.discovery.year})` : '';
       document.getElementById('tel-disc-method').textContent = `${p.discovery.method}${yrStr}`;
       document.getElementById('tel-disc-fac').textContent = p.discovery.facility;
+
+      updateQuickBriefText();
 
       if (mainMode === 'schema') {
         renderSchemaView(p);

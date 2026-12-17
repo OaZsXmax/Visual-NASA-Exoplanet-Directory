@@ -45,7 +45,6 @@
       overflow-x: hidden;
     }
 
-    /* Machined Glass Starship Console Module */
     .bridge-panel {
       position: relative;
       background:
@@ -93,7 +92,6 @@
       border-bottom-right-radius: 7px;
     }
 
-    /* Center Target Lock Readout */
     .bridge-lock-bezel {
       position: relative;
       background:
@@ -108,7 +106,6 @@
         0 1px 0 rgba(224, 242, 254, 0.36) inset;
     }
 
-    /* Lower Helm Deck */
     .bridge-helm-deck {
       background:
         linear-gradient(180deg, rgba(9, 19, 36, 0.93) 0%, rgba(3, 8, 16, 0.98) 100%);
@@ -120,7 +117,6 @@
         0 1px 0 rgba(186, 230, 253, 0.18) inset;
     }
 
-    /* Tactile Illuminated Console Switches */
     .bridge-switch-on {
       background: linear-gradient(180deg, rgba(56, 189, 248, 0.28) 0%, rgba(14, 116, 144, 0.22) 100%);
       border-color: rgba(56, 189, 248, 0.72);
@@ -140,7 +136,6 @@
       color: #e2e8f0;
     }
 
-    /* Forward Viewport Canopy Vignette & Subtle Astrometric Grid */
     .bridge-glass-vignette {
       background:
         radial-gradient(circle at 50% 48%, transparent 38%, rgba(2, 6, 14, 0.86) 100%),
@@ -150,7 +145,6 @@
       pointer-events: none;
     }
 
-    /* Center Astrometric Compass Ring */
     .compass-ring {
       position: fixed;
       top: 50%;
@@ -176,7 +170,6 @@
       to { transform: translate(-50%, -49%) rotate(360deg); }
     }
 
-    /* Sensor Bay Sweep Bar */
     .sensor-sweep-track {
       position: relative;
       height: 2px;
@@ -251,13 +244,9 @@
 </head>
 <body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col bg-[#02060f] text-slate-200 selection:bg-sky-400/25 selection:text-sky-100">
 
-  <!-- FULL-BLEED 3D BRIDGE VIEWPORT -->
   <div id="three-viewport" class="fixed inset-0 z-0"></div>
-
-  <!-- SUBTLE ASTROMETRIC RETICLE RING -->
   <div class="compass-ring"></div>
 
-  <!-- 3D PROJECTED CALLOUT PINS & ORBIT PHASE BEACON -->
   <div id="scanner-pins-layer" class="fixed inset-0 z-10 pointer-events-none overflow-hidden">
     <svg id="scanner-pins-svg" class="w-full h-full"></svg>
     <div id="phase-beacon-tag" class="hidden absolute -translate-x-1/2 -translate-y-full pb-2 pointer-events-none">
@@ -267,22 +256,16 @@
     </div>
   </div>
 
-  <!-- BRIDGE VIEWPORT VIGNETTE & SUBTLE GRID -->
   <div class="fixed inset-0 bridge-glass-vignette z-10"></div>
 
-  <!-- BRIDGE CLEAR MODE RESTORE TRIGGER -->
   <button id="btn-restore-bridge" type="button" onclick="toggleHudFocus()"
     class="hidden fixed top-4 right-4 z-50 bridge-panel px-4 py-2 text-[11px] font-mono text-sky-300 hover:text-white tracking-widest uppercase">
     ENGAGE BRIDGE HUD [H]
   </button>
 
-  <!-- ======================================================================= -->
-  <!-- TOP COMMAND BRIDGE HEADER (STRICT 3-COLUMN GRID = TRUE CENTER LOCK)     -->
-  <!-- ======================================================================= -->
   <header class="bridge-hud-chrome relative z-30 px-3 sm:px-5 pt-2.5 pb-1.5 pointer-events-none">
     <div class="max-w-[1860px] mx-auto grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] items-center gap-2">
 
-      <!-- Left: Bridge Registry & Data Feed -->
       <div class="bridge-panel px-3.5 py-2 pointer-events-auto flex items-center gap-3 justify-self-stretch lg:justify-self-start lg:max-w-[470px]">
         <div class="flex flex-col gap-1.5 shrink-0">
           <span class="w-2 h-2 rounded-full bg-teal-400 shadow-[0_0_8px_#2dd4bf] status-pulse"></span>
@@ -306,7 +289,6 @@
         </div>
       </div>
 
-      <!-- Center: DEAD-CENTER Target Lock Readout -->
       <div class="bridge-lock-bezel px-3.5 sm:px-5 py-1.5 pointer-events-auto flex items-center justify-between gap-3 sm:gap-5 justify-self-center min-w-[290px] sm:min-w-[365px]">
         <button type="button" onclick="stepPlanet(-1)" title="Previous Target (&larr;)"
           class="w-8 h-8 rounded-lg bg-slate-950/80 hover:bg-sky-500/20 border border-sky-500/35 hover:border-sky-400 text-sm font-mono text-sky-300 flex items-center justify-center transition-colors">
@@ -331,7 +313,6 @@
         </button>
       </div>
 
-      <!-- Right: Helm Quick Switches -->
       <div class="bridge-panel px-3 py-2 pointer-events-auto flex items-center justify-center gap-1.5 justify-self-stretch lg:justify-self-end">
         <button id="btn-sfx-toggle" type="button" onclick="toggleBridgeAudio()"
           class="px-2.5 py-1.5 rounded-lg bg-slate-950/80 hover:bg-sky-500/20 border border-slate-700/80 hover:border-sky-400/50 text-[10px] font-mono text-teal-300 transition-colors">
@@ -353,12 +334,8 @@
     </div>
   </header>
 
-  <!-- ======================================================================= -->
-  <!-- VIEW 01: BRIDGE SCANNER WORKSTATIONS                                    -->
-  <!-- ======================================================================= -->
   <main id="view-scanner" class="bridge-hud-chrome relative z-20 flex-1 max-w-[1860px] w-full mx-auto px-3 sm:px-5 pb-20 flex flex-col justify-between gap-2 pointer-events-none overflow-y-auto lg:overflow-hidden">
 
-    <!-- Sensor Telemetry Pill Strip -->
     <div class="flex justify-center">
       <div class="sub-readout px-4 py-1 backdrop-blur-xl pointer-events-auto flex flex-wrap items-center justify-center gap-3 text-[11px] font-mono border-sky-500/25">
         <span class="flex items-center gap-1.5 text-white font-semibold">
@@ -374,10 +351,8 @@
       </div>
     </div>
 
-    <!-- Left & Right Bridge Consoles Flanking Center 3D Viewport -->
     <div class="flex flex-col lg:flex-row items-stretch lg:items-end justify-between gap-3 mt-auto">
 
-      <!-- LEFT CONSOLE: SENSOR CATALOG BAY & OPTICAL SWITCHES -->
       <section class="bridge-panel w-full lg:w-[365px] xl:w-[395px] p-3.5 pointer-events-auto flex flex-col gap-2 max-h-[58vh] lg:max-h-[71vh] overflow-y-auto">
         <div class="space-y-1">
           <div class="flex items-center justify-between">
@@ -389,7 +364,6 @@
           <div class="sensor-sweep-track"><div class="sensor-sweep-bar"></div></div>
         </div>
 
-        <!-- Browse Preset & Sort -->
         <div class="grid grid-cols-2 gap-1.5">
           <select id="hud-browse-preset" onchange="applyBrowsePreset(); playBridgeTone('click')" aria-label="Curated library presets"
             class="bg-[#02060f]/90 border border-slate-700/80 focus:border-sky-400 rounded-lg px-2 py-1 text-[11px] font-mono text-sky-200 focus:outline-none">
@@ -411,9 +385,8 @@
           </select>
         </div>
 
-        <!-- Query Input, Thermal Filter & Clear -->
         <div class="flex gap-1.5">
-          <input id="hud-search" type="text" oninput="resetCatalogPage(); renderTargetList()"
+          <input id="hud-search" type="text" oninput="scheduleCatalogSearch()"
             placeholder="Name, star, r>2, t<350, d<30, cb:true..."
             class="flex-1 min-w-0 bg-[#02060f]/90 border border-slate-700/80 focus:border-sky-400 rounded-lg px-2.5 py-1 text-[11px] font-mono text-white placeholder-slate-500 focus:outline-none" />
           <select id="hud-thermal-filter" onchange="resetCatalogPage(); renderTargetList(); playBridgeTone('click')" aria-label="Filter by thermal regime"
@@ -430,7 +403,6 @@
           </button>
         </div>
 
-        <!-- Class Filter Switches -->
         <div class="flex flex-wrap gap-1">
           <button type="button" onclick="setClassFilter('ALL')" data-filter="ALL"
             class="filter-pill px-2 py-0.5 rounded-md border text-[10px] font-mono bridge-switch-on">ALL</button>
@@ -444,10 +416,8 @@
             class="filter-pill px-2 py-0.5 rounded-md border text-[10px] font-mono bridge-switch-off">GIANT</button>
         </div>
 
-        <!-- Scrollable Target List -->
         <div id="hud-target-list" class="max-h-32 lg:max-h-36 overflow-y-auto space-y-1 pr-0.5"></div>
 
-        <!-- Pagination Bar -->
         <div id="hud-pagination-bar" class="flex items-center justify-between gap-2 text-[10px] font-mono border-t border-slate-800/80 pt-1">
           <button type="button" id="btn-page-prev" onclick="changeCatalogPage(-1)"
             class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-slate-300 disabled:opacity-35">&larr; PREV</button>
@@ -456,7 +426,6 @@
             class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-slate-300 disabled:opacity-35">NEXT &rarr;</button>
         </div>
 
-        <!-- Bridge Optical Switches & 3D Holographic Solar System Reference -->
         <div class="border-t border-sky-500/20 pt-2 space-y-1.5">
           <div class="text-[10px] font-mono text-slate-400 tracking-[0.16em] uppercase">OPTICAL OVERLAYS</div>
           <div class="grid grid-cols-5 gap-1 text-[10px] font-mono">
@@ -494,7 +463,6 @@
         </div>
       </section>
 
-      <!-- CENTER BRIDGE HELM INTERACTION PROMPT + MULTI-WORLD LINEUP -->
       <div class="hidden xl:flex flex-col items-center gap-1.5 max-w-[540px]">
         <div id="lineup-comparison-bar" class="hidden pointer-events-auto bridge-panel px-3 py-1.5 w-full space-y-1">
           <div class="flex items-center justify-between text-[10px] font-mono">
@@ -514,7 +482,6 @@
         </div>
       </div>
 
-      <!-- RIGHT CONSOLE: HELM TELEMETRY & ASTROPHYSICS / SKY -->
       <section class="bridge-panel w-full lg:w-[410px] xl:w-[450px] p-3.5 pointer-events-auto flex flex-col gap-2 max-h-[62vh] lg:max-h-[71vh] overflow-y-auto">
         <div class="flex items-center justify-between border-b border-sky-500/20 pb-1.5 gap-1.5">
           <span class="font-bridge font-bold text-sm tracking-[0.14em] text-sky-300 uppercase">
@@ -538,7 +505,6 @@
           </div>
         </div>
 
-        <!-- BASELINE COMPARISON DELTA STRIP (WHEN PINNED) -->
         <div id="baseline-delta-strip" class="hidden sub-readout px-2.5 py-1.5 border-teal-500/35 text-[10px] font-mono space-y-1">
           <div class="flex items-center justify-between">
             <span class="text-teal-300 font-semibold truncate">VS BASELINE: <span id="baseline-target-name" class="text-white">—</span></span>
@@ -547,10 +513,8 @@
           <div id="baseline-delta-metrics" class="flex flex-wrap gap-x-3 gap-y-0.5 text-slate-300"></div>
         </div>
 
-        <!-- TAB 1: TELEMETRY -->
         <div id="hud-panel-core" class="space-y-2 text-[12px] font-mono">
           <div class="grid grid-cols-2 gap-2">
-            <!-- Radius + Scale Diagram -->
             <div class="sub-readout p-2 flex items-center justify-between gap-1.5">
               <div>
                 <div class="text-[10px] text-slate-400 uppercase tracking-wider">RADIUS</div>
@@ -565,7 +529,6 @@
               </svg>
             </div>
 
-            <!-- Temperature + Insolation -->
             <div class="sub-readout p-2 flex flex-col justify-between">
               <div>
                 <div class="text-[10px] text-slate-400 uppercase tracking-wider">EQ. TEMP</div>
@@ -584,7 +547,6 @@
             </div>
           </div>
 
-          <!-- Orbit, Live Phase Gauge & Mass -->
           <div class="sub-readout p-2 grid grid-cols-12 gap-2 items-center">
             <div class="col-span-5 flex flex-col items-center justify-center">
               <svg viewBox="0 0 100 84" class="w-20 h-14 cursor-pointer" onclick="stepOrbitPhase()" title="Click to advance orbital phase +45°">
@@ -605,11 +567,9 @@
             </div>
           </div>
 
-          <!-- Characteristic Profile Meters -->
           <div id="characteristic-profile-box" class="space-y-1 text-[11px]"></div>
         </div>
 
-        <!-- TAB 2: DERIVED PHYSICS, HILL SPHERE & SKY -->
         <div id="hud-panel-physics" class="hidden space-y-2 text-[11px] font-mono">
           <div id="derived-physics-box" class="sub-readout p-2 space-y-1"></div>
           <div id="m04-hill-panel" class="sub-readout p-2 space-y-1 border-sky-500/25"></div>
@@ -619,9 +579,6 @@
     </div>
   </main>
 
-  <!-- ======================================================================= -->
-  <!-- VIEW 02: STELLAR CARTOGRAPHY                                            -->
-  <!-- ======================================================================= -->
   <section id="view-cartography" class="hidden relative z-20 flex-1 max-w-[1520px] w-full mx-auto px-4 pb-24 overflow-y-auto">
     <div class="bridge-panel p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-sky-500/25 pb-3">
@@ -644,9 +601,6 @@
     </div>
   </section>
 
-  <!-- ======================================================================= -->
-  <!-- VIEW 03: RAW SCHEMA INSPECTOR                                          -->
-  <!-- ======================================================================= -->
   <section id="view-schema" class="hidden relative z-20 flex-1 max-w-[1200px] w-full mx-auto px-4 pb-24 overflow-y-auto">
     <div class="bridge-panel p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-sky-500/25 pb-3">
@@ -663,9 +617,6 @@
     </div>
   </section>
 
-  <!-- ======================================================================= -->
-  <!-- LOWER STARSHIP HELM CONSOLE DECK                                      -->
-  <!-- ======================================================================= -->
   <nav class="bridge-hud-chrome fixed bottom-0 left-0 right-0 z-40 pointer-events-auto">
     <div class="bridge-helm-deck px-3 sm:px-6 py-2">
       <div class="max-w-[1440px] mx-auto flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
@@ -696,13 +647,20 @@
   </nav>
 
   <script>
-    // =========================================================================
-    // SUBTLE WEB AUDIO STARSHIP BRIDGE SYNTH (OPTIONAL / TOGGLEABLE)
-    // =========================================================================
     let bridgeAudioCtx = null;
     let bridgeDroneOsc = null;
     let bridgeDroneGain = null;
     let bridgeSfxEnabled = false;
+    let searchDebounceTimer = null;
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     function ensureBridgeAudio() {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -802,9 +760,6 @@
       }
     }
 
-    // =========================================================================
-    // CONSTANTS, SOLAR SYSTEM HOLOGRAPHIC REFERENCES & SAMPLE DATA
-    // =========================================================================
     const IAU = {
       R_EARTH_KM: 6371.0,
       R_JUP_REARTH: 11.209,
@@ -817,7 +772,6 @@
       M_EARTH_TO_M_SUN: 1.0 / 332946.0487
     };
 
-    // Nominal equatorial radii in Earth radii (R⊕), eq temp (K), orbital period (d), and accent colors
     const SOLAR_HOLO_REFS = {
       MERCURY: { name: 'Mercury', rEarth: 0.3829, eqTempK: 440, periodDays: 87.97,  hex: 0x94a3b8, pinLabel: 'MERCURY 0.38 R\u2295' },
       VENUS:   { name: 'Venus',   rEarth: 0.9499, eqTempK: 737, periodDays: 224.70, hex: 0xfbbf24, pinLabel: 'VENUS 0.95 R\u2295' },
@@ -1419,8 +1373,12 @@
       const slug = plName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `target-${idx + 1}`;
       const rForVis = rObj ? rObj.value : null;
       const tForVis = astro.eq_temp ? astro.eq_temp.value : null;
+      const visual = deriveVisual(rForVis, tForVis, teff, item.visual, {
+        insolation: astro.insolation ? astro.insolation.value : null,
+        density: astro.density_gcm3
+      });
 
-      return {
+      const normalized = {
         schema_version: String(item.schema_version || '2.1.0'),
         id: String(item.id || slug),
         pl_name: plName,
@@ -1439,11 +1397,11 @@
           assets: fut.assets || { albedo_map_url: null, height_map_url: null, spectra_chart_url: null }
         },
         derived: astro,
-        visual: deriveVisual(rForVis, tForVis, teff, item.visual, {
-          insolation: astro.insolation ? astro.insolation.value : null,
-          density: astro.density_gcm3
-        })
+        visual
       };
+
+      normalized._searchHaystack = `${normalized.pl_name} ${normalized.hostname} ${visual.planet_class} ${visual.thermal_regime} ${normalized.discovery.method} ${normalized.discovery.facility} ${normalized.discovery.year || ''} ${measuredBlock.host_star.spectral_type}`.toLowerCase();
+      return normalized;
     }
 
     let EXOPLANETS = SAMPLE_EXOPLANETS.map((p, i) => normalizePlanetRecord(p, i));
@@ -1459,7 +1417,7 @@
 
     let currentPlanet = pickDefaultPlanet(EXOPLANETS);
     let baselinePlanet = null;
-    let comparisonLineup = []; // up to 3 items: { kind: 'exo' | 'solar', id, name, subtitle, rEarth, tempK, periodDays }
+    let comparisonLineup = [];
     let currentFilter = 'ALL';
     let catalogPage = 0;
     const CATALOG_PAGE_SIZE = 40;
@@ -1511,9 +1469,6 @@
       return `+${upAbs.toFixed(decimals)} / -${loAbs.toFixed(decimals)}${unit}`;
     }
 
-    // =========================================================================
-    // MULTI-WORLD LINEUP COMPARISON (UP TO 3 WORLDS)
-    // =========================================================================
     function buildLineupEntryFromExo(p) {
       return {
         kind: 'exo',
@@ -1556,19 +1511,6 @@
       }
       renderLineupBar();
       updateLineupButtonState();
-    }
-
-    function addActiveHoloToLineup() {
-      const entry = buildLineupEntryFromHolo(ghostScaleMode);
-      if (!entry) return;
-      const existsIdx = comparisonLineup.findIndex((item) => item.id === entry.id);
-      if (existsIdx === -1) {
-        if (comparisonLineup.length >= 3) comparisonLineup.shift();
-        comparisonLineup.push(entry);
-        playBridgeTone('lock');
-        renderLineupBar();
-        updateLineupButtonState();
-      }
     }
 
     function removeLineupItem(id) {
@@ -1621,8 +1563,8 @@
           <div class="sub-readout p-1.5 text-[10px] font-mono flex flex-col justify-between gap-1">
             <div class="flex items-start justify-between gap-1">
               <button type="button" data-lineup-select="${encodeURIComponent(item.id)}" class="lineup-jump-btn text-left min-w-0 flex-1">
-                <div class="font-bold text-white truncate">${item.name}</div>
-                <div class="text-[9px] ${badgeColor} truncate">${item.subtitle}</div>
+                <div class="font-bold text-white truncate">${escapeHtml(item.name)}</div>
+                <div class="text-[9px] ${badgeColor} truncate">${escapeHtml(item.subtitle)}</div>
               </button>
               <button type="button" data-lineup-remove="${encodeURIComponent(item.id)}" class="lineup-remove-btn text-slate-500 hover:text-rose-300 px-1 leading-none">&times;</button>
             </div>
@@ -1667,9 +1609,6 @@
       });
     }
 
-    // =========================================================================
-    // TARGET BASELINE PIN & DELTA COMPARISON
-    // =========================================================================
     function toggleBaselinePin() {
       if (!currentPlanet) return;
       if (baselinePlanet && baselinePlanet.id === currentPlanet.id) {
@@ -1733,9 +1672,9 @@
         : 'M: N/A';
 
       metricsEl.innerHTML = `
-        <span class="text-sky-300">${rDelta}</span>
-        <span class="text-amber-300">${tDelta}</span>
-        <span class="text-teal-300">${mDelta}</span>
+        <span class="text-sky-300">${escapeHtml(rDelta)}</span>
+        <span class="text-amber-300">${escapeHtml(tDelta)}</span>
+        <span class="text-teal-300">${escapeHtml(mDelta)}</span>
       `;
     }
 
@@ -1761,9 +1700,6 @@
       }
     }
 
-    // =========================================================================
-    // THREE.JS RENDERER
-    // =========================================================================
     let scene = null, camera = null, renderer = null;
     let planetGroup = null, planetMesh = null, atmosphereMesh = null, latLonGridMesh = null;
     let orbitalRingGroup = null, phaseSweepPivot = null, rocheShellMesh = null;
@@ -1794,7 +1730,7 @@
       const rScale = Math.max(0.4, safeNumber(renderScale, 1.0));
       const fovRad = (CAMERA_FOV_DEG * Math.PI) / 180;
       const distForSphere = (rScale * 1.15) / (Math.tan(fovRad * 0.5) * 0.42);
-      return Math.max(4.8, Math.min(18.0, distForSphere));
+      return Math.max(4.8, Math.min(22.0, distForSphere));
     }
 
     const planetVertexShader = `
@@ -2438,10 +2374,10 @@
       let linesHtml = `
         <line x1="${eqPt.x.toFixed(1)}" y1="${eqPt.y.toFixed(1)}" x2="${(eqPt.x + 26).toFixed(1)}" y2="${(eqPt.y - 16).toFixed(1)}" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="1" />
         <circle cx="${eqPt.x.toFixed(1)}" cy="${eqPt.y.toFixed(1)}" r="2.4" fill="#38bdf8" />
-        <text x="${(eqPt.x + 30).toFixed(1)}" y="${(eqPt.y - 13).toFixed(1)}" fill="#bae6fd" font-size="10" font-family="JetBrains Mono">${rPinLabel}</text>
+        <text x="${(eqPt.x + 30).toFixed(1)}" y="${(eqPt.y - 13).toFixed(1)}" fill="#bae6fd" font-size="10" font-family="JetBrains Mono">${escapeHtml(rPinLabel)}</text>
         <line x1="${polePt.x.toFixed(1)}" y1="${polePt.y.toFixed(1)}" x2="${(polePt.x + 24).toFixed(1)}" y2="${(polePt.y - 22).toFixed(1)}" stroke="#f59e0b" stroke-opacity="0.6" stroke-width="1" />
         <circle cx="${polePt.x.toFixed(1)}" cy="${polePt.y.toFixed(1)}" r="2.4" fill="#f59e0b" />
-        <text x="${(polePt.x + 28).toFixed(1)}" y="${(polePt.y - 19).toFixed(1)}" fill="#fde68a" font-size="10" font-family="JetBrains Mono">${tPinLabel}</text>
+        <text x="${(polePt.x + 28).toFixed(1)}" y="${(polePt.y - 19).toFixed(1)}" fill="#fde68a" font-size="10" font-family="JetBrains Mono">${escapeHtml(tPinLabel)}</text>
       `;
 
       const holoSpec = SOLAR_HOLO_REFS[ghostScaleMode];
@@ -2451,7 +2387,7 @@
         linesHtml += `
           <line x1="${gPt.x.toFixed(1)}" y1="${gPt.y.toFixed(1)}" x2="${(gPt.x + 22).toFixed(1)}" y2="${(gPt.y + 18).toFixed(1)}" stroke="${hexCss}" stroke-opacity="0.7" stroke-width="1" />
           <circle cx="${gPt.x.toFixed(1)}" cy="${gPt.y.toFixed(1)}" r="2.4" fill="${hexCss}" />
-          <text x="${(gPt.x + 26).toFixed(1)}" y="${(gPt.y + 21).toFixed(1)}" fill="${hexCss}" font-size="10" font-family="JetBrains Mono">${holoSpec.pinLabel}</text>
+          <text x="${(gPt.x + 26).toFixed(1)}" y="${(gPt.y + 21).toFixed(1)}" fill="${hexCss}" font-size="10" font-family="JetBrains Mono">${escapeHtml(holoSpec.pinLabel)}</text>
         `;
       }
 
@@ -2466,12 +2402,7 @@
 
       if (!renderer || !scene || !camera) return;
 
-      if (ghostScaleMode !== 'NONE' && currentPlanet) {
-        const zoomSpan = Math.max(1.0, maxCamZoom - 2.0);
-        const zoomProgress = Math.max(0, Math.min(1, (targetCamZ - 2.0) / zoomSpan));
-        const ghostCenterX = ghostCompareMesh ? ghostCompareMesh.position.x : 0;
-        targetLookAtX = ghostCenterX * 0.5 * zoomProgress;
-      } else {
+      if (ghostScaleMode === 'NONE') {
         targetLookAtX = 0;
       }
 
@@ -2535,9 +2466,6 @@
       updateScannerCalloutPins();
     }
 
-    // =========================================================================
-    // BRIDGE TELEMETRY & CATALOG RENDERERS
-    // =========================================================================
     function renderPhysicsAndSky(p, astro, star, sys, loc, lyComputed) {
       const limitPrefix = astro.is_lower_limit ? '\u2265 ' : '';
       const gravStr = astro.surface_gravity_g !== null
@@ -2553,9 +2481,9 @@
 
       document.getElementById('derived-physics-box').innerHTML = `
         <div class="text-[10px] text-sky-400 tracking-widest uppercase">ASTROPHYSICS TELEMETRY</div>
-        <div class="flex justify-between gap-2"><span class="text-slate-400">GRAVITY / DENSITY:</span><span class="text-sky-300 text-right">${gravStr} &bull; ${densStr}</span></div>
-        <div class="flex justify-between gap-2"><span class="text-slate-400">ESCAPE VELOCITY:</span><span class="text-amber-300">${vEscStr}</span></div>
-        <div class="flex justify-between gap-2"><span class="text-slate-400">FLUID ROCHE LIMIT:</span><span class="${astro.roche_ratio > 0.85 ? 'text-rose-400 font-semibold' : 'text-slate-200'} text-right">${rocheStr}</span></div>
+        <div class="flex justify-between gap-2"><span class="text-slate-400">GRAVITY / DENSITY:</span><span class="text-sky-300 text-right">${escapeHtml(gravStr)} &bull; ${escapeHtml(densStr)}</span></div>
+        <div class="flex justify-between gap-2"><span class="text-slate-400">ESCAPE VELOCITY:</span><span class="text-amber-300">${escapeHtml(vEscStr)}</span></div>
+        <div class="flex justify-between gap-2"><span class="text-slate-400">FLUID ROCHE LIMIT:</span><span class="${astro.roche_ratio > 0.85 ? 'text-rose-400 font-semibold' : 'text-slate-200'} text-right">${escapeHtml(rocheStr)}</span></div>
       `;
 
       const hillAu = safeNumber(astro.hill_radius_au, null);
@@ -2567,10 +2495,10 @@
 
       document.getElementById('m04-hill-panel').innerHTML = `
         <div class="text-[10px] text-amber-300 tracking-widest uppercase">HILL SPHERE &amp; SYSTEM</div>
-        <div class="flex justify-between gap-2"><span class="text-slate-400">HILL RADIUS (r_H):</span><span class="text-amber-300 text-right">${hillStr}</span></div>
-        <div class="flex justify-between gap-2"><span class="text-slate-400">STARS / PLANETS / AGE:</span><span class="text-sky-300">${sCount}&#9733; / ${pCount}p &bull; ${ageStr}</span></div>
-        <div class="flex justify-between gap-2"><span class="text-slate-400">ORBIT TYPE:</span><span class="text-slate-200">${cbStr}</span></div>
-        <div class="text-[10px] text-slate-400 pt-1 border-t border-slate-800/70">${sys.moon_note || MOON_ARCHIVE_NOTE}</div>
+        <div class="flex justify-between gap-2"><span class="text-slate-400">HILL RADIUS (r_H):</span><span class="text-amber-300 text-right">${escapeHtml(hillStr)}</span></div>
+        <div class="flex justify-between gap-2"><span class="text-slate-400">STARS / PLANETS / AGE:</span><span class="text-sky-300">${escapeHtml(sCount)}&#9733; / ${escapeHtml(pCount)}p &bull; ${escapeHtml(ageStr)}</span></div>
+        <div class="flex justify-between gap-2"><span class="text-slate-400">ORBIT TYPE:</span><span class="text-slate-200">${escapeHtml(cbStr)}</span></div>
+        <div class="text-[10px] text-slate-400 pt-1 border-t border-slate-800/70">${escapeHtml(sys.moon_note || MOON_ARCHIVE_NOTE)}</div>
       `;
 
       const ra = safeNumber(loc.ra_deg, null);
@@ -2689,8 +2617,8 @@
       document.getElementById('characteristic-profile-box').innerHTML = profileRows.map((row) => `
         <div class="sub-readout px-2.5 py-1 space-y-1">
           <div class="flex justify-between text-[10px]">
-            <span class="text-slate-400 tracking-wider">${row.label}</span>
-            <span class="text-white font-semibold">${row.value}</span>
+            <span class="text-slate-400 tracking-wider">${escapeHtml(row.label)}</span>
+            <span class="text-white font-semibold">${escapeHtml(row.value)}</span>
           </div>
           <div class="h-1 w-full rounded-full bg-slate-900 overflow-hidden">
             <div class="h-full ${row.color}" style="width:${row.pct.toFixed(1)}%"></div>
@@ -2704,9 +2632,6 @@
       if (mainMode === 'schema') renderSchemaView(p);
     }
 
-    // =========================================================================
-    // CATALOG FILTERING, SORTING, PAGINATION & NAVIGATION
-    // =========================================================================
     function parseCatalogQuery(rawQuery) {
       const tokens = rawQuery.trim().split(/\s+/).filter(Boolean);
       const numericRules = [], fieldRules = [], boolRules = [], textTerms = [];
@@ -2742,6 +2667,14 @@
       return false;
     }
 
+    function scheduleCatalogSearch() {
+      if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => {
+        resetCatalogPage();
+        renderTargetList();
+      }, 90);
+    }
+
     function resetCatalogPage() { catalogPage = 0; }
     function changeCatalogPage(delta) {
       playBridgeTone('click');
@@ -2775,6 +2708,7 @@
     }
 
     function clearSearchFilters() {
+      if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
       const presetEl = document.getElementById('hud-browse-preset');
       const searchEl = document.getElementById('hud-search');
       const thermalEl = document.getElementById('hud-thermal-filter');
@@ -2827,7 +2761,7 @@
           if ((fr.field === 'fac' || fr.field === 'facility') && !(p.discovery.facility || '').toLowerCase().includes(fr.needle)) return false;
         }
         if (textTerms.length > 0) {
-          const haystack = `${p.pl_name} ${p.hostname} ${p.visual.planet_class} ${p.visual.thermal_regime} ${p.discovery.method} ${p.discovery.facility} ${p.discovery.year || ''} ${p.measured.host_star.spectral_type}`.toLowerCase();
+          const haystack = p._searchHaystack || '';
           for (const term of textTerms) {
             if (!haystack.includes(term)) return false;
           }
@@ -2895,8 +2829,8 @@
                 : 'bg-[#030814]/75 border-slate-800/80 text-slate-300 hover:border-sky-500/45'
             }">
             <div class="min-w-0">
-              <div class="font-mono text-xs font-semibold truncate">${p.pl_name}${isBase ? ' <span class="text-teal-300 text-[10px]">[BASE]</span>' : ''}</div>
-              <div class="font-mono text-[10px] text-slate-400 truncate">${p.hostname} &bull; ${p.visual.planet_class}</div>
+              <div class="font-mono text-xs font-semibold truncate">${escapeHtml(p.pl_name)}${isBase ? ' <span class="text-teal-300 text-[10px]">[BASE]</span>' : ''}</div>
+              <div class="font-mono text-[10px] text-slate-400 truncate">${escapeHtml(p.hostname)} &bull; ${escapeHtml(p.visual.planet_class)}</div>
             </div>
             <div class="text-right font-mono text-[10px] shrink-0">
               <div class="text-sky-300 font-semibold">${formatRadiusShort(rVal)}</div>
@@ -3051,7 +2985,7 @@
         const cy = yPos(p.measured.radius_earth.value);
         const col = regimeColors[p.visual.thermal_regime] || '#38bdf8';
         const isSel = currentPlanet && p.id === currentPlanet.id;
-        return `<circle class="scatter-dot cursor-pointer" data-planet-id="${encodeURIComponent(p.id)}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${isSel ? 6 : 3.6}" fill="${col}" fill-opacity="${isSel ? 0.95 : 0.72}" stroke="${isSel ? '#ffffff' : 'none'}" stroke-width="1.5"><title>${p.pl_name} (${p.hostname}) — ${p.measured.radius_earth.value} R\u2295, ${formatTemp(p.measured.eq_temp_k.value)}</title></circle>`;
+        return `<circle class="scatter-dot cursor-pointer" data-planet-id="${encodeURIComponent(p.id)}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${isSel ? 6 : 3.6}" fill="${col}" fill-opacity="${isSel ? 0.95 : 0.72}" stroke="${isSel ? '#ffffff' : 'none'}" stroke-width="1.5"><title>${escapeHtml(p.pl_name)} (${escapeHtml(p.hostname)}) — ${p.measured.radius_earth.value} R\u2295, ${escapeHtml(formatTemp(p.measured.eq_temp_k.value))}</title></circle>`;
       }).join('');
 
       svg.innerHTML = gridSvg + dotsSvg;
@@ -3073,10 +3007,10 @@
               isSel ? 'bg-sky-500/20 border-sky-400' : 'sub-readout hover:border-sky-500/45'
             }">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-mono text-xs font-bold text-white truncate">${p.pl_name}</span>
+              <span class="font-mono text-xs font-bold text-white truncate">${escapeHtml(p.pl_name)}</span>
               <span class="font-mono text-[11px] text-sky-300">${formatRadiusShort(rVal)}</span>
             </div>
-            <div class="font-mono text-[11px] text-slate-400 mt-1">${p.hostname} &bull; ${formatTemp(tVal)}</div>
+            <div class="font-mono text-[11px] text-slate-400 mt-1">${escapeHtml(p.hostname)} &bull; ${escapeHtml(formatTemp(tVal))}</div>
           </button>
         `;
       }).join('');
@@ -3089,7 +3023,7 @@
       });
 
       if (footerEl) {
-        footerEl.innerHTML = `<span>Plotted ${plotSlice.length.toLocaleString()} of ${EXOPLANETS.length.toLocaleString()} worlds</span><span>Showing ${cardSlice.length} cards</span>`;
+        footerEl.innerHTML = `<span>Plotted ${plotSlice.length.toLocaleString()} of ${EXOPLANETS.length.toLocaleString()} worlds (capped at 600 points)</span><span>Showing ${cardSlice.length} cards</span>`;
       }
     }
 
@@ -3106,24 +3040,35 @@
       const codeEl = document.getElementById('schema-code-block');
       const btn = document.getElementById('btn-copy-json');
       if (!codeEl) return;
+      const text = codeEl.textContent || '';
+      const markCopied = () => {
+        if (!btn) return;
+        const prev = btn.textContent;
+        btn.textContent = 'COPIED';
+        setTimeout(() => { btn.textContent = prev; }, 1500);
+      };
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(markCopied).catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); markCopied(); } catch (_) {}
+          document.body.removeChild(ta);
+        });
+        return;
+      }
       const ta = document.createElement('textarea');
-      ta.value = codeEl.textContent;
+      ta.value = text;
       document.body.appendChild(ta);
       ta.select();
-      try {
-        document.execCommand('copy');
-        if (btn) {
-          const prev = btn.textContent;
-          btn.textContent = 'COPIED';
-          setTimeout(() => { btn.textContent = prev; }, 1500);
-        }
-      } catch (_) {}
+      try { document.execCommand('copy'); markCopied(); } catch (_) {}
       document.body.removeChild(ta);
     }
 
     function extractArchiveMeta(data, count, lastModHeader) {
       const obj = data && !Array.isArray(data) && typeof data === 'object' ? data : {};
-      const stamp = obj.generated_at || obj.synced_at || obj.archive_date || obj.updated_at || lastModHeader || null;
+      const stamp = obj.generated_at_utc || obj.generated_at || obj.synced_at || obj.archive_date || obj.updated_at || lastModHeader || null;
       const src = obj.source || obj.dataset || 'exoplanets.json';
       if (stamp) {
         const parsed = new Date(stamp);

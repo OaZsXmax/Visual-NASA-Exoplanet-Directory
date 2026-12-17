@@ -283,7 +283,7 @@
     <div class="max-w-[1860px] mx-auto grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] items-center gap-2">
 
       <!-- Left: Bridge Registry & Data Feed -->
-      <div class="bridge-panel px-3.5 py-2 pointer-events-auto flex items-center gap-3 justify-self-stretch lg:justify-self-start lg:max-w-[445px]">
+      <div class="bridge-panel px-3.5 py-2 pointer-events-auto flex items-center gap-3 justify-self-stretch lg:justify-self-start lg:max-w-[470px]">
         <div class="flex flex-col gap-1.5 shrink-0">
           <span class="w-2 h-2 rounded-full bg-teal-400 shadow-[0_0_8px_#2dd4bf] status-pulse"></span>
           <span class="w-2 h-2 rounded-full bg-sky-400/80"></span>
@@ -299,6 +299,9 @@
           </div>
           <div id="left-honest-summary" class="text-[10px] font-mono text-slate-400 truncate">
             NASA pscomppars radiative model &bull; Empirical parameters only
+          </div>
+          <div id="archive-sync-meta" class="text-[10px] font-mono text-teal-300/85 truncate">
+            ARCHIVE: BUILT-IN SAMPLE SNAPSHOT
           </div>
         </div>
       </div>
@@ -353,7 +356,7 @@
   <!-- ======================================================================= -->
   <!-- VIEW 01: BRIDGE SCANNER WORKSTATIONS                                    -->
   <!-- ======================================================================= -->
-  <main id="view-scanner" class="bridge-hud-chrome relative z-20 flex-1 max-w-[1860px] w-full mx-auto px-3 sm:px-5 pb-20 flex flex-col justify-between gap-2.5 pointer-events-none overflow-y-auto lg:overflow-hidden">
+  <main id="view-scanner" class="bridge-hud-chrome relative z-20 flex-1 max-w-[1860px] w-full mx-auto px-3 sm:px-5 pb-20 flex flex-col justify-between gap-2 pointer-events-none overflow-y-auto lg:overflow-hidden">
 
     <!-- Sensor Telemetry Pill Strip -->
     <div class="flex justify-center">
@@ -442,7 +445,7 @@
         </div>
 
         <!-- Scrollable Target List -->
-        <div id="hud-target-list" class="max-h-36 lg:max-h-40 overflow-y-auto space-y-1 pr-0.5"></div>
+        <div id="hud-target-list" class="max-h-32 lg:max-h-36 overflow-y-auto space-y-1 pr-0.5"></div>
 
         <!-- Pagination Bar -->
         <div id="hud-pagination-bar" class="flex items-center justify-between gap-2 text-[10px] font-mono border-t border-slate-800/80 pt-1">
@@ -453,8 +456,8 @@
             class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-slate-300 disabled:opacity-35">NEXT &rarr;</button>
         </div>
 
-        <!-- Bridge Optical Switches & Reference Scale Selector -->
-        <div class="border-t border-sky-500/20 pt-2 space-y-1">
+        <!-- Bridge Optical Switches & 3D Holographic Solar System Reference -->
+        <div class="border-t border-sky-500/20 pt-2 space-y-1.5">
           <div class="text-[10px] font-mono text-slate-400 tracking-[0.16em] uppercase">OPTICAL OVERLAYS</div>
           <div class="grid grid-cols-5 gap-1 text-[10px] font-mono">
             <button id="btn-layer-grid" type="button" onclick="toggleLayer('grid')"
@@ -468,35 +471,60 @@
             <button id="btn-layer-pins" type="button" onclick="toggleLayer('pins')"
               class="py-1 rounded-lg border font-semibold bridge-switch-on transition-all">PINS</button>
           </div>
-          <div class="grid grid-cols-3 gap-1 text-[10px] font-mono">
-            <button type="button" onclick="setGhostScale('NONE')" data-ghost="NONE"
-              class="ghost-btn py-1 rounded-lg border font-semibold bridge-switch-on transition-all">REF: NONE</button>
-            <button type="button" onclick="setGhostScale('EARTH')" data-ghost="EARTH"
-              class="ghost-btn py-1 rounded-lg border bridge-switch-off transition-all">EARTH 1 R&#8853;</button>
-            <button type="button" onclick="setGhostScale('JUPITER')" data-ghost="JUPITER"
-              class="ghost-btn py-1 rounded-lg border bridge-switch-off transition-all">JUPITER 11.2 R&#8853;</button>
+          <div class="flex items-center justify-between gap-1.5 pt-0.5">
+            <span class="text-[10px] font-mono text-teal-300 uppercase tracking-wider shrink-0">3D HOLO REF</span>
+            <select id="select-holo-ref" onchange="setGhostScale(this.value)" aria-label="3D Holographic Solar System Reference"
+              class="flex-1 min-w-0 bg-[#02060f]/90 border border-sky-500/35 focus:border-sky-400 rounded-lg px-2 py-1 text-[10px] font-mono text-sky-200 focus:outline-none">
+              <option value="NONE">NONE (SINGLE TARGET)</option>
+              <option value="MERCURY">MERCURY (0.38 R&#8853;)</option>
+              <option value="VENUS">VENUS (0.95 R&#8853;)</option>
+              <option value="EARTH">EARTH (1.00 R&#8853;)</option>
+              <option value="MARS">MARS (0.53 R&#8853;)</option>
+              <option value="JUPITER">JUPITER (11.21 R&#8853;)</option>
+              <option value="SATURN">SATURN (9.45 R&#8853; + RINGS)</option>
+              <option value="URANUS">URANUS (4.01 R&#8853;)</option>
+              <option value="NEPTUNE">NEPTUNE (3.88 R&#8853;)</option>
+            </select>
+            <button id="btn-snap-holo" type="button" onclick="snapCameraToComparison()" title="Frame target and holographic reference together"
+              class="hidden px-2 py-1 rounded-lg bg-teal-500/15 hover:bg-teal-500/25 border border-teal-400/45 text-[10px] font-mono text-teal-200 shrink-0 transition-colors">
+              FRAME
+            </button>
           </div>
+          <div id="holo-scale-readout" class="hidden sub-readout px-2.5 py-1 text-[10px] font-mono text-slate-300 flex items-center justify-between gap-2"></div>
         </div>
       </section>
 
-      <!-- CENTER BRIDGE HELM INTERACTION PROMPT -->
-      <div class="hidden xl:flex items-center gap-2.5 px-3.5 py-1 rounded-full bg-[#030814]/75 backdrop-blur-md border border-sky-500/20 text-[10px] font-mono text-slate-400 tracking-wider">
-        <span>DRAG TO ORBIT</span>
-        <span class="text-sky-500/50">&bull;</span>
-        <span>SCROLL TO ZOOM</span>
-        <span class="text-sky-500/50">&bull;</span>
-        <span>&larr;/&rarr; STEP TARGET</span>
-        <span class="text-sky-500/50">&bull;</span>
-        <span>[H] CLEAR HUD</span>
+      <!-- CENTER BRIDGE HELM INTERACTION PROMPT + MULTI-WORLD LINEUP -->
+      <div class="hidden xl:flex flex-col items-center gap-1.5 max-w-[540px]">
+        <div id="lineup-comparison-bar" class="hidden pointer-events-auto bridge-panel px-3 py-1.5 w-full space-y-1">
+          <div class="flex items-center justify-between text-[10px] font-mono">
+            <span class="text-teal-300 tracking-wider uppercase font-semibold">LINEUP COMPARISON (<span id="lineup-count">0</span>/3)</span>
+            <button type="button" onclick="clearLineup()" class="text-rose-300 hover:text-rose-200">CLEAR ALL</button>
+          </div>
+          <div id="lineup-slots" class="grid grid-cols-3 gap-1.5"></div>
+        </div>
+        <div class="flex items-center gap-2.5 px-3.5 py-1 rounded-full bg-[#030814]/75 backdrop-blur-md border border-sky-500/20 text-[10px] font-mono text-slate-400 tracking-wider">
+          <span>DRAG TO ORBIT</span>
+          <span class="text-sky-500/50">&bull;</span>
+          <span>SCROLL TO ZOOM</span>
+          <span class="text-sky-500/50">&bull;</span>
+          <span>&larr;/&rarr; STEP TARGET</span>
+          <span class="text-sky-500/50">&bull;</span>
+          <span>[H] CLEAR HUD</span>
+        </div>
       </div>
 
       <!-- RIGHT CONSOLE: HELM TELEMETRY & ASTROPHYSICS / SKY -->
       <section class="bridge-panel w-full lg:w-[410px] xl:w-[450px] p-3.5 pointer-events-auto flex flex-col gap-2 max-h-[62vh] lg:max-h-[71vh] overflow-y-auto">
-        <div class="flex items-center justify-between border-b border-sky-500/20 pb-1.5 gap-2">
+        <div class="flex items-center justify-between border-b border-sky-500/20 pb-1.5 gap-1.5">
           <span class="font-bridge font-bold text-sm tracking-[0.14em] text-sky-300 uppercase">
             HELM TELEMETRY
           </span>
-          <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1">
+            <button id="btn-add-lineup" type="button" onclick="addCurrentToLineup()"
+              class="px-2 py-0.5 rounded-md border text-[10px] font-mono bridge-switch-off transition-all" title="Add current world to 3-world comparison lineup">
+              + LINEUP
+            </button>
             <button id="btn-pin-baseline" type="button" onclick="toggleBaselinePin()"
               class="px-2 py-0.5 rounded-md border text-[10px] font-mono bridge-switch-off transition-all" title="Pin current target as comparison baseline">
               PIN &Delta;
@@ -775,7 +803,7 @@
     }
 
     // =========================================================================
-    // CONSTANTS & SAMPLE DATA
+    // CONSTANTS, SOLAR SYSTEM HOLOGRAPHIC REFERENCES & SAMPLE DATA
     // =========================================================================
     const IAU = {
       R_EARTH_KM: 6371.0,
@@ -787,6 +815,18 @@
       T_SUN_K: 5772.0,
       PC_TO_LY: 3.261563777,
       M_EARTH_TO_M_SUN: 1.0 / 332946.0487
+    };
+
+    // Nominal equatorial radii in Earth radii (R⊕), eq temp (K), orbital period (d), and accent colors
+    const SOLAR_HOLO_REFS = {
+      MERCURY: { name: 'Mercury', rEarth: 0.3829, eqTempK: 440, periodDays: 87.97,  hex: 0x94a3b8, pinLabel: 'MERCURY 0.38 R\u2295' },
+      VENUS:   { name: 'Venus',   rEarth: 0.9499, eqTempK: 737, periodDays: 224.70, hex: 0xfbbf24, pinLabel: 'VENUS 0.95 R\u2295' },
+      EARTH:   { name: 'Earth',   rEarth: 1.0000, eqTempK: 255, periodDays: 365.26, hex: 0x38bdf8, pinLabel: 'EARTH 1.00 R\u2295' },
+      MARS:    { name: 'Mars',    rEarth: 0.5320, eqTempK: 210, periodDays: 686.98, hex: 0xf87171, pinLabel: 'MARS 0.53 R\u2295' },
+      JUPITER: { name: 'Jupiter', rEarth: 11.209, eqTempK: 110, periodDays: 4332.59, hex: 0xf59e0b, pinLabel: 'JUPITER 11.21 R\u2295' },
+      SATURN:  { name: 'Saturn',  rEarth: 9.449,  eqTempK: 81,  periodDays: 10759.22, hex: 0xfde047, pinLabel: 'SATURN 9.45 R\u2295', hasRings: true },
+      URANUS:  { name: 'Uranus',  rEarth: 4.007,  eqTempK: 59,  periodDays: 30688.5,  hex: 0x67e8f9, pinLabel: 'URANUS 4.01 R\u2295' },
+      NEPTUNE: { name: 'Neptune', rEarth: 3.883,  eqTempK: 47,  periodDays: 60195.0,  hex: 0x60a5fa, pinLabel: 'NEPTUNE 3.88 R\u2295' }
     };
 
     const MOON_ARCHIVE_NOTE = 'Confirmed exomoons are not routinely cataloged in pscomppars; hill_radius_au shows gravitational moon-hosting scale.';
@@ -1419,6 +1459,7 @@
 
     let currentPlanet = pickDefaultPlanet(EXOPLANETS);
     let baselinePlanet = null;
+    let comparisonLineup = []; // up to 3 items: { kind: 'exo' | 'solar', id, name, subtitle, rEarth, tempK, periodDays }
     let currentFilter = 'ALL';
     let catalogPage = 0;
     const CATALOG_PAGE_SIZE = 40;
@@ -1431,15 +1472,22 @@
     const layers = { grid: true, ecliptic: true, magneto: false, spin: true, pins: true };
     let ghostScaleMode = 'NONE';
 
-    function updateDatasetSourceBadge(isLive, count) {
+    function updateDatasetSourceBadge(isLive, count, metaText = '') {
       const badge = document.getElementById('dataset-source-badge');
-      if (!badge) return;
-      if (isLive) {
-        badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-300 border border-teal-400/40 whitespace-nowrap';
-        badge.textContent = `LIVE [${count.toLocaleString()}]`;
-      } else {
-        badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/40 whitespace-nowrap';
-        badge.textContent = `SAMPLE [${count.toLocaleString()}]`;
+      const metaEl = document.getElementById('archive-sync-meta');
+      if (badge) {
+        if (isLive) {
+          badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-300 border border-teal-400/40 whitespace-nowrap';
+          badge.textContent = `LIVE [${count.toLocaleString()}]`;
+        } else {
+          badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/40 whitespace-nowrap';
+          badge.textContent = `SAMPLE [${count.toLocaleString()}]`;
+        }
+      }
+      if (metaEl) {
+        metaEl.textContent = metaText || (isLive
+          ? `ARCHIVE: EXOPLANETS.JSON (${count.toLocaleString()} RECORDS)`
+          : 'ARCHIVE: BUILT-IN SAMPLE SNAPSHOT');
       }
     }
 
@@ -1461,6 +1509,162 @@
         return `\u00b1${upAbs.toFixed(decimals)}${unit}`;
       }
       return `+${upAbs.toFixed(decimals)} / -${loAbs.toFixed(decimals)}${unit}`;
+    }
+
+    // =========================================================================
+    // MULTI-WORLD LINEUP COMPARISON (UP TO 3 WORLDS)
+    // =========================================================================
+    function buildLineupEntryFromExo(p) {
+      return {
+        kind: 'exo',
+        id: `exo:${p.id}`,
+        planetId: p.id,
+        name: p.pl_name,
+        subtitle: p.hostname,
+        rEarth: safeNumber(p.measured.radius_earth?.value, null),
+        tempK: safeNumber(p.measured.eq_temp_k?.value, null),
+        periodDays: safeNumber(p.measured.orbital_period_days?.value, null)
+      };
+    }
+
+    function buildLineupEntryFromHolo(key) {
+      const ref = SOLAR_HOLO_REFS[key];
+      if (!ref) return null;
+      return {
+        kind: 'solar',
+        id: `solar:${key}`,
+        solarKey: key,
+        name: ref.name,
+        subtitle: 'Solar System',
+        rEarth: ref.rEarth,
+        tempK: ref.eqTempK,
+        periodDays: ref.periodDays
+      };
+    }
+
+    function addCurrentToLineup() {
+      if (!currentPlanet) return;
+      const entry = buildLineupEntryFromExo(currentPlanet);
+      const existsIdx = comparisonLineup.findIndex((item) => item.id === entry.id);
+      if (existsIdx !== -1) {
+        comparisonLineup.splice(existsIdx, 1);
+        playBridgeTone('click');
+      } else {
+        if (comparisonLineup.length >= 3) comparisonLineup.shift();
+        comparisonLineup.push(entry);
+        playBridgeTone('lock');
+      }
+      renderLineupBar();
+      updateLineupButtonState();
+    }
+
+    function addActiveHoloToLineup() {
+      const entry = buildLineupEntryFromHolo(ghostScaleMode);
+      if (!entry) return;
+      const existsIdx = comparisonLineup.findIndex((item) => item.id === entry.id);
+      if (existsIdx === -1) {
+        if (comparisonLineup.length >= 3) comparisonLineup.shift();
+        comparisonLineup.push(entry);
+        playBridgeTone('lock');
+        renderLineupBar();
+        updateLineupButtonState();
+      }
+    }
+
+    function removeLineupItem(id) {
+      comparisonLineup = comparisonLineup.filter((item) => item.id !== id);
+      playBridgeTone('click');
+      renderLineupBar();
+      updateLineupButtonState();
+    }
+
+    function clearLineup() {
+      comparisonLineup = [];
+      playBridgeTone('click');
+      renderLineupBar();
+      updateLineupButtonState();
+    }
+
+    function updateLineupButtonState() {
+      const btn = document.getElementById('btn-add-lineup');
+      if (!btn || !currentPlanet) return;
+      const inLineup = comparisonLineup.some((item) => item.id === `exo:${currentPlanet.id}`);
+      btn.className = inLineup
+        ? 'px-2 py-0.5 rounded-md border text-[10px] font-mono bg-teal-500/25 border-teal-400/60 text-teal-200 transition-all'
+        : 'px-2 py-0.5 rounded-md border text-[10px] font-mono bridge-switch-off transition-all';
+      btn.textContent = inLineup ? 'IN LINEUP' : '+ LINEUP';
+    }
+
+    function renderLineupBar() {
+      const bar = document.getElementById('lineup-comparison-bar');
+      const countEl = document.getElementById('lineup-count');
+      const slotsEl = document.getElementById('lineup-slots');
+      if (!bar || !slotsEl) return;
+
+      if (comparisonLineup.length === 0) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      if (countEl) countEl.textContent = String(comparisonLineup.length);
+
+      const cardsHtml = comparisonLineup.map((item) => {
+        const rStr = item.rEarth !== null ? `${item.rEarth < 10 ? item.rEarth.toFixed(2) : item.rEarth.toFixed(1)} R\u2295` : 'R: N/A';
+        const diamStr = item.rEarth !== null ? `${Math.round(item.rEarth * IAU.R_EARTH_KM * 2).toLocaleString()} km` : 'N/A';
+        const tStr = item.tempK !== null ? formatTemp(item.tempK) : 'N/A';
+        const pStr = item.periodDays !== null
+          ? (item.periodDays < 10 ? `${item.periodDays.toFixed(2)} d` : `${Math.round(item.periodDays).toLocaleString()} d`)
+          : 'N/A';
+        const badgeColor = item.kind === 'solar' ? 'text-amber-300' : 'text-sky-300';
+
+        return `
+          <div class="sub-readout p-1.5 text-[10px] font-mono flex flex-col justify-between gap-1">
+            <div class="flex items-start justify-between gap-1">
+              <button type="button" data-lineup-select="${encodeURIComponent(item.id)}" class="lineup-jump-btn text-left min-w-0 flex-1">
+                <div class="font-bold text-white truncate">${item.name}</div>
+                <div class="text-[9px] ${badgeColor} truncate">${item.subtitle}</div>
+              </button>
+              <button type="button" data-lineup-remove="${encodeURIComponent(item.id)}" class="lineup-remove-btn text-slate-500 hover:text-rose-300 px-1 leading-none">&times;</button>
+            </div>
+            <div class="border-t border-slate-800/80 pt-1 space-y-0.5 text-[9px] text-slate-300">
+              <div class="flex justify-between"><span class="text-slate-500">R:</span><span class="text-sky-300 font-semibold">${rStr}</span></div>
+              <div class="flex justify-between"><span class="text-slate-500">&Oslash;:</span><span>${diamStr}</span></div>
+              <div class="flex justify-between"><span class="text-slate-500">T:</span><span class="text-amber-300">${tStr}</span></div>
+              <div class="flex justify-between"><span class="text-slate-500">P:</span><span class="text-teal-300">${pStr}</span></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const emptyCount = Math.max(0, 3 - comparisonLineup.length);
+      const emptyHtml = Array.from({ length: emptyCount }).map(() => `
+        <div class="sub-readout p-1.5 border-dashed border-slate-800 flex items-center justify-center text-[9px] font-mono text-slate-600 text-center">
+          + LINEUP SLOT
+        </div>
+      `).join('');
+
+      slotsEl.innerHTML = cardsHtml + emptyHtml;
+
+      slotsEl.querySelectorAll('.lineup-jump-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const decoded = decodeURIComponent(btn.dataset.lineupSelect || '');
+          const found = comparisonLineup.find((x) => x.id === decoded);
+          if (!found) return;
+          if (found.kind === 'exo' && found.planetId) {
+            selectPlanetById(found.planetId);
+          } else if (found.kind === 'solar' && found.solarKey) {
+            setGhostScale(found.solarKey);
+          }
+        });
+      });
+
+      slotsEl.querySelectorAll('.lineup-remove-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const decoded = decodeURIComponent(btn.dataset.lineupRemove || '');
+          if (decoded) removeLineupItem(decoded);
+        });
+      });
     }
 
     // =========================================================================
@@ -1519,7 +1723,7 @@
       const tCur = currentPlanet.measured.eq_temp_k?.value;
       const tBase = baselinePlanet.measured.eq_temp_k?.value;
       const tDelta = (tCur !== null && tBase !== null)
-        ? `T: ${tCur - tBase >= 0 ? '+' : ''}${Math.round(useCelsius ? (tCur - tBase) : (tCur - tBase))} ${useCelsius ? '\u00b0C' : 'K'}`
+        ? `T: ${tCur - tBase >= 0 ? '+' : ''}${Math.round(tCur - tBase)} ${useCelsius ? '\u00b0C' : 'K'}`
         : 'T: N/A';
 
       const mCur = currentPlanet.measured.mass_earth?.value;
@@ -1562,7 +1766,8 @@
     // =========================================================================
     let scene = null, camera = null, renderer = null;
     let planetGroup = null, planetMesh = null, atmosphereMesh = null, latLonGridMesh = null;
-    let orbitalRingGroup = null, phaseSweepPivot = null, rocheShellMesh = null, ghostCompareMesh = null;
+    let orbitalRingGroup = null, phaseSweepPivot = null, rocheShellMesh = null;
+    let ghostCompareMesh = null, saturnRingMesh = null;
     let starfieldFar = null, starfieldNear = null, starLight = null, hostStarSprite = null;
 
     let isPointerDown = false;
@@ -1726,6 +1931,29 @@
       return new THREE.CanvasTexture(canvas);
     }
 
+    function createSaturnRingMesh() {
+      const ringGroup = new THREE.Group();
+      const radii = [1.28, 1.56, 1.88, 2.18];
+      radii.forEach((rad, idx) => {
+        const pts = [];
+        const segs = 96;
+        for (let i = 0; i <= segs; i++) {
+          const a = (i / segs) * Math.PI * 2;
+          pts.push(new THREE.Vector3(Math.cos(a) * rad, 0, Math.sin(a) * rad));
+        }
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        const mat = new THREE.LineBasicMaterial({
+          color: 0xfde047,
+          transparent: true,
+          opacity: idx === 3 ? 0.24 : 0.42
+        });
+        ringGroup.add(new THREE.LineLoop(geo, mat));
+      });
+      ringGroup.rotation.x = 0.44;
+      ringGroup.rotation.z = -0.18;
+      return ringGroup;
+    }
+
     function initThreeScene() {
       const container = document.getElementById('three-viewport');
       if (!container || typeof THREE === 'undefined') return;
@@ -1852,9 +2080,12 @@
 
         ghostCompareMesh = new THREE.Mesh(
           new THREE.SphereGeometry(1, 36, 28),
-          new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.38 })
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.44 })
         );
         ghostCompareMesh.visible = false;
+        saturnRingMesh = createSaturnRingMesh();
+        saturnRingMesh.visible = false;
+        ghostCompareMesh.add(saturnRingMesh);
         planetGroup.add(ghostCompareMesh);
 
         starfieldFar = createStarfield(2400, 95, 0.22, 0x93c5fd);
@@ -1972,6 +2203,15 @@
       camera.lookAt(currentLookAtX, CAMERA_LOOK_Y, 0);
     }
 
+    function snapCameraToComparison() {
+      playBridgeTone('click');
+      targetCamAzimuth = 0.25;
+      targetCamElevation = 0.22;
+      targetCamY = 0.08;
+      updateGhostScaleMesh(true);
+      updateCameraFromSpherical(false);
+    }
+
     function resetCamera() {
       playBridgeTone('click');
       targetCamAzimuth = 0.35;
@@ -2078,12 +2318,42 @@
       return Math.max(24.0, outerSpan * 5.2);
     }
 
+    function updateHoloReadoutUI(holoSpec, targetR) {
+      const readoutEl = document.getElementById('holo-scale-readout');
+      const snapBtn = document.getElementById('btn-snap-holo');
+      if (!readoutEl) return;
+
+      if (!holoSpec) {
+        readoutEl.classList.add('hidden');
+        if (snapBtn) snapBtn.classList.add('hidden');
+        return;
+      }
+
+      readoutEl.classList.remove('hidden');
+      if (snapBtn) snapBtn.classList.remove('hidden');
+
+      const refDiamKm = Math.round(holoSpec.rEarth * IAU.R_EARTH_KM * 2).toLocaleString();
+      const ratioStr = targetR > 0
+        ? `${(holoSpec.rEarth / targetR).toFixed(2)}&times; target (${(targetR / holoSpec.rEarth).toFixed(2)}&times; ref)`
+        : 'N/A';
+
+      readoutEl.innerHTML = `
+        <span class="text-teal-300 font-semibold">${ratioStr}</span>
+        <span class="text-slate-400">&Oslash; ${refDiamKm} km</span>
+      `;
+    }
+
     function updateGhostScaleMesh(autoFrame = false) {
       if (!ghostCompareMesh || !currentPlanet) return;
-      if (ghostScaleMode === 'NONE') {
+      const holoSpec = SOLAR_HOLO_REFS[ghostScaleMode];
+      const targetR = safeNumber(currentPlanet.measured.radius_earth ? currentPlanet.measured.radius_earth.value : null, null);
+
+      if (!holoSpec) {
         ghostCompareMesh.visible = false;
+        if (saturnRingMesh) saturnRingMesh.visible = false;
         maxCamZoom = computeUnreferencedZoomMax();
         ghostRightEdgeX = 0;
+        updateHoloReadoutUI(null, targetR);
         if (autoFrame) {
           targetLookAtX = 0;
           targetCamZ = Math.min(maxCamZoom, computeFramingDistance(currentPlanet.visual.render_scale));
@@ -2091,22 +2361,28 @@
         return;
       }
 
-      const targetR = Math.max(0.1, safeNumber(currentPlanet.measured.radius_earth ? currentPlanet.measured.radius_earth.value : null, 1.0));
-      const refR = ghostScaleMode === 'EARTH' ? 1.0 : IAU.R_JUP_REARTH;
-      const ratio = refR / targetR;
+      const safeTargetR = Math.max(0.1, targetR || 1.0);
+      const refR = holoSpec.rEarth;
+      const ratio = refR / safeTargetR;
       const planetVisualR = currentPlanet.visual.render_scale;
-      const ghostVisualR = Math.max(0.16, Math.min(5.2, planetVisualR * ratio));
-      const gap = Math.max(0.45, (planetVisualR + ghostVisualR) * 0.22);
+      const ghostVisualR = Math.max(0.18, Math.min(5.2, planetVisualR * ratio));
+      const ringReach = holoSpec.hasRings ? ghostVisualR * 2.18 : ghostVisualR;
+      const gap = Math.max(0.55, (planetVisualR + ghostVisualR) * 0.24);
       const ghostCenterX = planetVisualR + gap + ghostVisualR;
 
       ghostCompareMesh.scale.setScalar(ghostVisualR);
       ghostCompareMesh.position.set(ghostCenterX, 0, 0);
-      ghostCompareMesh.material.color.set(ghostScaleMode === 'EARTH' ? 0x38bdf8 : 0xf59e0b);
+      ghostCompareMesh.material.color.setHex(holoSpec.hex);
       ghostCompareMesh.visible = true;
 
-      ghostRightEdgeX = ghostCenterX + ghostVisualR;
+      if (saturnRingMesh) {
+        saturnRingMesh.visible = Boolean(holoSpec.hasRings);
+      }
+
+      ghostRightEdgeX = ghostCenterX + ringReach;
       const combinedSpan = ghostRightEdgeX + planetVisualR;
-      maxCamZoom = Math.max(12.0, Math.min(34.0, combinedSpan * 2.6));
+      maxCamZoom = Math.max(12.0, Math.min(36.0, combinedSpan * 2.6));
+      updateHoloReadoutUI(holoSpec, targetR || 0);
 
       if (autoFrame) {
         targetLookAtX = ghostCenterX * 0.5;
@@ -2168,13 +2444,14 @@
         <text x="${(polePt.x + 28).toFixed(1)}" y="${(polePt.y - 19).toFixed(1)}" fill="#fde68a" font-size="10" font-family="JetBrains Mono">${tPinLabel}</text>
       `;
 
-      if (ghostScaleMode !== 'NONE' && ghostCompareMesh && ghostCompareMesh.visible) {
+      const holoSpec = SOLAR_HOLO_REFS[ghostScaleMode];
+      if (holoSpec && ghostCompareMesh && ghostCompareMesh.visible) {
         const gPt = project3DToScreen(new THREE.Vector3(ghostRightEdgeX, 0, 0).applyMatrix4(planetGroup.matrixWorld));
-        const refLabel = ghostScaleMode === 'EARTH' ? 'EARTH 1.00 R\u2295' : 'JUPITER 11.21 R\u2295';
+        const hexCss = `#${holoSpec.hex.toString(16).padStart(6, '0')}`;
         linesHtml += `
-          <line x1="${gPt.x.toFixed(1)}" y1="${gPt.y.toFixed(1)}" x2="${(gPt.x + 22).toFixed(1)}" y2="${(gPt.y + 18).toFixed(1)}" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="1" />
-          <circle cx="${gPt.x.toFixed(1)}" cy="${gPt.y.toFixed(1)}" r="2.4" fill="#38bdf8" />
-          <text x="${(gPt.x + 26).toFixed(1)}" y="${(gPt.y + 21).toFixed(1)}" fill="#7dd3fc" font-size="10" font-family="JetBrains Mono">${refLabel}</text>
+          <line x1="${gPt.x.toFixed(1)}" y1="${gPt.y.toFixed(1)}" x2="${(gPt.x + 22).toFixed(1)}" y2="${(gPt.y + 18).toFixed(1)}" stroke="${hexCss}" stroke-opacity="0.7" stroke-width="1" />
+          <circle cx="${gPt.x.toFixed(1)}" cy="${gPt.y.toFixed(1)}" r="2.4" fill="${hexCss}" />
+          <text x="${(gPt.x + 26).toFixed(1)}" y="${(gPt.y + 21).toFixed(1)}" fill="${hexCss}" font-size="10" font-family="JetBrains Mono">${holoSpec.pinLabel}</text>
         `;
       }
 
@@ -2422,6 +2699,7 @@
       `).join('');
 
       updateBaselineDeltaUI();
+      updateLineupButtonState();
       renderPhysicsAndSky(p, astro, star, sys, loc, lyComputed);
       if (mainMode === 'schema') renderSchemaView(p);
     }
@@ -2693,13 +2971,9 @@
 
     function setGhostScale(mode) {
       playBridgeTone('click');
-      ghostScaleMode = mode;
-      document.querySelectorAll('.ghost-btn').forEach((btn) => {
-        const active = btn.dataset.ghost === mode;
-        btn.className = active
-          ? 'ghost-btn py-1 rounded-lg border font-semibold bridge-switch-on transition-all'
-          : 'ghost-btn py-1 rounded-lg border bridge-switch-off transition-all';
-      });
+      ghostScaleMode = SOLAR_HOLO_REFS[mode] ? mode : 'NONE';
+      const sel = document.getElementById('select-holo-ref');
+      if (sel && sel.value !== ghostScaleMode) sel.value = ghostScaleMode;
       updateGhostScaleMesh(true);
     }
 
@@ -2710,6 +2984,7 @@
       if (btn) btn.textContent = useCelsius ? 'UNIT: \u00b0C / K' : 'UNIT: K / \u00b0C';
       updateTelemetryHUD(currentPlanet);
       renderTargetList();
+      renderLineupBar();
       if (mainMode === 'cartography') renderCartographyView();
     }
 
@@ -2846,17 +3121,32 @@
       document.body.removeChild(ta);
     }
 
+    function extractArchiveMeta(data, count, lastModHeader) {
+      const obj = data && !Array.isArray(data) && typeof data === 'object' ? data : {};
+      const stamp = obj.generated_at || obj.synced_at || obj.archive_date || obj.updated_at || lastModHeader || null;
+      const src = obj.source || obj.dataset || 'exoplanets.json';
+      if (stamp) {
+        const parsed = new Date(stamp);
+        const niceDate = Number.isNaN(parsed.getTime())
+          ? String(stamp)
+          : parsed.toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+        return `ARCHIVE: ${String(src).toUpperCase()} \u2022 SYNC ${niceDate}`;
+      }
+      return `ARCHIVE: EXOPLANETS.JSON (${count.toLocaleString()} RECORDS)`;
+    }
+
     async function loadExoplanetsCatalog() {
       try {
         const res = await fetch('./exoplanets.json', { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const lastMod = res.headers.get('last-modified');
         const data = await res.json();
         const rawList = Array.isArray(data) ? data : (Array.isArray(data?.planets) ? data.planets : null);
         if (!rawList || rawList.length === 0) throw new Error('Empty catalog');
 
         EXOPLANETS = rawList.map((item, idx) => normalizePlanetRecord(item, idx));
         currentPlanet = pickDefaultPlanet(EXOPLANETS);
-        updateDatasetSourceBadge(true, EXOPLANETS.length);
+        updateDatasetSourceBadge(true, EXOPLANETS.length, extractArchiveMeta(data, EXOPLANETS.length, lastMod));
         renderTargetList();
         updateTelemetryHUD(currentPlanet);
         applyPlanetToScene(currentPlanet);

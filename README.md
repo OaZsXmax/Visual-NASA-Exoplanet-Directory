@@ -7,7 +7,7 @@ Explore thousands of confirmed exoplanets directly in your browser—no download
 
 ## Launch the App
 
-Click the live link in the repository description or GitHub bio (`https://<your-username>.github.io/<repo-name>/`) to open **USS AETHER // Bridge Console** straight in your browser.
+https://oazsxmax.github.io/visual-exoplanet-directory/
 
 Everything runs client-side using **Three.js**, **Tailwind CSS**, and live **NASA Exoplanet Archive (`pscomppars`)** data. If `exoplanets.json` is temporarily unreachable, the app automatically falls back to a built-in 6-world sample dataset (`SAMPLE [6]`) so you can still explore.
 

@@ -7,7 +7,7 @@ Explore thousands of confirmed exoplanets directly in your browser—no download
 
 ## Launch the App
 
-https://oazsxmax.github.io/visual-exoplanet-directory/
+https://oazsxmax.github.io/Visual-NASA Exoplanet-Directory/
 
 Everything runs client-side using **Three.js**, **Tailwind CSS**, and live **NASA Exoplanet Archive (`pscomppars`)** data. If `exoplanets.json` is temporarily unreachable, the app automatically falls back to a built-in 6-world sample dataset (`SAMPLE [6]`) so you can still explore.
 

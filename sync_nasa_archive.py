@@ -119,6 +119,29 @@ def kelvin_to_hex(teff: float | None) -> str:
     return f"#{r:02X}{g:02X}{b:02X}"
 
 
+def _hex_to_rgb(hex_str: str) -> tuple[int, int, int]:
+    clean = (hex_str or "#888888").lstrip("#")
+    if len(clean) == 3:
+        clean = "".join(ch * 2 for ch in clean)
+    clean = clean.ljust(6, "0")[:6]
+    val = int(clean, 16)
+    return ((val >> 16) & 255, (val >> 8) & 255, val & 255)
+
+
+def _rgb_to_hex(r: float, g: float, b: float) -> str:
+    ri = max(0, min(255, round(r)))
+    gi = max(0, min(255, round(g)))
+    bi = max(0, min(255, round(b)))
+    return f"#{ri:02X}{gi:02X}{bi:02X}"
+
+
+def _mix_hex(hex_a: str, hex_b: str, t: float) -> str:
+    k = max(0.0, min(1.0, t))
+    ra, ga, ba = _hex_to_rgb(hex_a)
+    rb, gb, bb = _hex_to_rgb(hex_b)
+    return _rgb_to_hex(ra + (rb - ra) * k, ga + (gb - ga) * k, ba + (bb - ba) * k)
+
+
 def compute_derived(
     radius_obj: dict | None,
     mass_obj: dict | None,
@@ -210,7 +233,13 @@ def compute_derived(
     }
 
 
-def derive_visual(radius_earth: float | None, eq_temp_k: float | None, st_teff_k: float | None) -> dict:
+def derive_visual(
+    radius_earth: float | None,
+    eq_temp_k: float | None,
+    st_teff_k: float | None,
+    insolation: float | None = None,
+    density: float | None = None,
+) -> dict:
     if radius_earth is None:
         planet_class = "Terrestrial"
         shader_preset = "rocky_temperate"
@@ -232,33 +261,102 @@ def derive_visual(radius_earth: float | None, eq_temp_k: float | None, st_teff_k
         shader_preset = "gas_giant_ultrahot" if (eq_temp_k and eq_temp_k >= 1500) else "gas_giant_banded"
         render_scale = max(1.4, min(4.2, 1.2 + math.log10(radius_earth + 1.0) * 1.6))
 
+    temp_k = eq_temp_k if eq_temp_k is not None else 288.0
+    star_tint = kelvin_to_hex(st_teff_k)
+    temp_norm = max(
+        0.0,
+        min(
+            1.0,
+            (math.log10(max(60.0, temp_k)) - math.log10(60.0))
+            / (math.log10(3500.0) - math.log10(60.0)),
+        ),
+    )
+    density_factor = max(0.0, min(1.0, (density - 0.5) / 8.0)) if density is not None else 0.45
+    insol_factor = (
+        max(0.0, min(1.0, math.log10(max(0.05, insolation) + 1.0) / 3.5))
+        if insolation is not None
+        else temp_norm
+    )
+
     if eq_temp_k is None:
         thermal_regime = "Temperate"
-        palette = ["#172554", "#334155", "#64748b", "#cbd5e1"]
-        glow = 0.50
     elif eq_temp_k < 200:
         thermal_regime = "Cryo"
-        palette = ["#1e293b", "#475569", "#bae6fd", "#f8fafc"]
-        glow = 0.45
     elif eq_temp_k <= 350:
         thermal_regime = "Temperate"
-        palette = ["#172554", "#334155", "#64748b", "#cbd5e1"]
-        glow = 0.58
     elif eq_temp_k <= 1400:
         thermal_regime = "Torrid"
-        palette = ["#451a03", "#b45309", "#f59e0b", "#fef3c7"]
-        glow = 0.74
     else:
         thermal_regime = "Ultra-Hot"
-        palette = ["#2e1065", "#9d174d", "#f43f5e", "#fed7aa"]
-        glow = 0.90
+
+    if planet_class in {"Terrestrial", "Super-Earth"}:
+        if temp_k >= 1350:
+            palette = [
+                _mix_hex("#1C080E", "#380B0B", insol_factor),
+                _mix_hex("#7F1D1D", "#B91C1C", temp_norm),
+                _mix_hex("#F97316", "#FB923C", density_factor),
+                _mix_hex("#FEF08A", "#FFFBEB", min(1.0, temp_norm * 0.8 + 0.2)),
+            ]
+        elif temp_k < 200:
+            palette = [
+                _mix_hex("#0B132B", "#172554", density_factor),
+                _mix_hex("#1E3A8A", "#334155", insol_factor),
+                _mix_hex("#7DD3FC", "#A5F3FC", 0.4 + 0.4 * insol_factor),
+                _mix_hex("#F8FAFC", star_tint, 0.25),
+            ]
+        else:
+            is_super = planet_class == "Super-Earth"
+            palette = [
+                _mix_hex("#142636" if is_super else "#1B2632", "#3D2516", insol_factor * 0.78),
+                _mix_hex("#2B547E" if is_super else "#475569", "#855836", density_factor * 0.65 + insol_factor * 0.35),
+                _mix_hex("#38BDF8" if is_super else "#658A72", "#D99B38", insol_factor),
+                _mix_hex("#E2E8F0", star_tint, 0.28),
+            ]
+    elif planet_class == "Sub-Neptune":
+        haze_shift = max(0.0, min(1.0, (temp_k - 180.0) / 1400.0))
+        palette = [
+            _mix_hex("#081F3D", "#241242", haze_shift),
+            _mix_hex("#0284C7", "#7E22CE", haze_shift * 0.85),
+            _mix_hex("#67E8F9", "#F0ABFC", haze_shift * 0.75),
+            _mix_hex("#ECFEFF", star_tint, 0.3),
+        ]
+    else:
+        if temp_k >= 1450:
+            palette = [
+                _mix_hex("#260714", "#420C14", insol_factor),
+                _mix_hex("#BE123C", "#EA580C", temp_norm),
+                _mix_hex("#FB7185", "#FBBF24", 0.52),
+                _mix_hex("#FEF3C7", star_tint, 0.35),
+            ]
+        elif temp_k < 220:
+            palette = [
+                _mix_hex("#0F1F38", "#172A45", density_factor),
+                _mix_hex("#1D4ED8", "#2563EB", insol_factor),
+                _mix_hex("#7DD3FC", "#BAE6FD", 0.6),
+                _mix_hex("#F0F9FF", star_tint, 0.25),
+            ]
+        else:
+            palette = [
+                _mix_hex("#381B10", "#4A220E", density_factor),
+                _mix_hex("#B45309", "#C2410C", temp_norm * 0.7 + 0.2),
+                _mix_hex("#F59E0B", "#EAB308", insol_factor * 0.8),
+                _mix_hex("#FEF3C7", star_tint, 0.3),
+            ]
+
+    base_glow = (
+        0.65 + min(0.25, temp_k / 5500.0)
+        if planet_class in {"Gas Giant", "Sub-Neptune"}
+        else 0.32 + min(0.45, temp_k / 4200.0)
+    )
+    glow = round(max(0.28, min(0.92, base_glow)), 3)
+    atmo_hex = _mix_hex("#7DD3FC", star_tint, 0.35) if planet_class == "Sub-Neptune" else star_tint
 
     return {
         "planet_class": planet_class,
         "thermal_regime": thermal_regime,
         "shader_preset": shader_preset,
         "palette": palette,
-        "atmosphere_hex": kelvin_to_hex(st_teff_k),
+        "atmosphere_hex": atmo_hex,
         "atmosphere_intensity": glow,
         "render_scale": round(render_scale, 3),
     }
@@ -266,9 +364,11 @@ def derive_visual(radius_earth: float | None, eq_temp_k: float | None, st_teff_k
 
 def fetch_pscomppars(limit: int | None = None, retries: int = 3, timeout: int = 120) -> list[dict]:
     select_clause = ", ".join(COLUMNS)
-    top_clause = f"TOP {int(limit)} " if limit is not None else ""
-    adql = f"SELECT {top_clause}{select_clause} FROM pscomppars ORDER BY pl_name ASC"
-    params = urllib.parse.urlencode({"query": adql, "format": "json"})
+    adql = f"SELECT {select_clause} FROM pscomppars ORDER BY pl_name ASC"
+    query_params: dict[str, str | int] = {"query": adql, "format": "json"}
+    if limit is not None:
+        query_params["MAXREC"] = int(limit)
+    params = urllib.parse.urlencode(query_params)
     url = f"{TAP_SYNC_URL}?{params}"
     req = urllib.request.Request(url, headers={"User-Agent": "VisualExoplanetDirectory/2.1"})
 
@@ -416,7 +516,13 @@ def transform_row(row: dict) -> dict:
             "distance_ly": astro["distance_ly"],
             "is_lower_limit": astro["is_lower_limit"],
         },
-        "visual": derive_visual(r_val, t_val, st_teff),
+        "visual": derive_visual(
+            r_val,
+            t_val,
+            st_teff,
+            insolation=final_insol["value"] if final_insol else None,
+            density=astro["density_gcm3"],
+        ),
     }
 
 

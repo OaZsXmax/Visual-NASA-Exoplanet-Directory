@@ -528,7 +528,19 @@ def transform_row(row: dict) -> dict:
 
 def main(output_path: str = "exoplanets.json", limit: int | None = None):
     raw_rows = fetch_pscomppars(limit=limit)
-    planets = [transform_row(r) for r in raw_rows if r.get("pl_name")]
+    planets = []
+    seen_ids: dict[str, int] = {}
+    for r in raw_rows:
+        if not r.get("pl_name"):
+            continue
+        rec = transform_row(r)
+        base_id = rec["id"] or "target"
+        if base_id in seen_ids:
+            seen_ids[base_id] += 1
+            rec["id"] = f"{base_id}-{seen_ids[base_id]}"
+        else:
+            seen_ids[base_id] = 1
+        planets.append(rec)
     if not planets:
         raise RuntimeError("No valid exoplanet records were produced from pscomppars.")
 

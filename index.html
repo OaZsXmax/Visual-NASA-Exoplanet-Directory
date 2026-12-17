@@ -469,7 +469,7 @@
     </div>
 
     <!-- RIGHT COLUMN: ASTROPHYSICAL TELEMETRY & CHARACTERISTIC PROFILE -->
-    <aside class="hud-panel-right w-full lg:w-[375px] xl:w-[405px] flex flex-col gap-3 pointer-events-auto lg:h-full lg:overflow-y-auto pl-0 lg:pl-1">
+    <aside class="hud-panel-right w-full lg:w-[380px] xl:w-[410px] flex flex-col gap-3 pointer-events-auto lg:h-full lg:overflow-y-auto pl-0 lg:pl-1">
 
       <!-- MODULE 01: RADIUS & SCALE -->
       <div class="hud-glass rounded-xl p-3.5">
@@ -602,7 +602,7 @@
         </div>
       </div>
 
-      <!-- MODULE 04: CHARACTERISTIC PROFILE, HOST STAR & DERIVED PHYSICS -->
+      <!-- MODULE 04: CHARACTERISTIC PROFILE, HOST STAR, DERIVED PHYSICS & VISUALIZERS -->
       <div class="hud-glass rounded-xl p-3.5 space-y-2.5">
         <div class="flex items-center justify-between">
           <div>
@@ -630,13 +630,31 @@
           </div>
         </div>
 
-        <!-- Structured Parameter-Driven Characteristics Matrix -->
-        <div id="characteristic-profile-box" class="bg-[#03050a]/80 border border-slate-800 rounded-lg p-2.5 space-y-2 text-[10px] font-mono"></div>
+        <!-- Visualized Characteristic Profile Cards with Meaning & Meter Bars -->
+        <div id="characteristic-profile-box" class="bg-[#03050a]/80 border border-slate-800/90 rounded-lg p-2.5 space-y-2 text-[10px] font-mono"></div>
 
-        <div id="derived-physics-box" class="bg-[#03050a]/80 border border-slate-800 rounded-lg p-2.5 space-y-1.5 text-[10px] font-mono"></div>
+        <!-- Derived Physics Summary -->
+        <div id="derived-physics-box" class="bg-[#03050a]/80 border border-slate-800/90 rounded-lg p-2.5 space-y-1.5 text-[10px] font-mono"></div>
 
-        <!-- v2.1.0 System, Hill Sphere / Moons & Sky Coordinates Readout -->
-        <div id="system-location-box" class="bg-[#03050a]/80 border border-slate-800 rounded-lg p-2.5 space-y-1.5 text-[10px] font-mono"></div>
+        <!-- Interactive Hill Sphere & Sky / Galactic Coordinate Visual Panel -->
+        <div class="bg-[#03050a]/85 border border-sky-500/25 rounded-lg p-2.5 space-y-2 text-[10px] font-mono">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[9px] text-sky-400 tracking-widest uppercase">SPATIAL &amp; SKY TELEMETRY</span>
+            <div class="inline-flex rounded-md bg-slate-900/90 p-0.5 border border-slate-800">
+              <button type="button" id="btn-m04-tab-hill" onclick="setModule04Subtab('hill')"
+                class="px-2 py-0.5 rounded text-[9px] font-mono bg-sky-500/25 text-sky-200 border border-sky-400/50">
+                HILL SPHERE
+              </button>
+              <button type="button" id="btn-m04-tab-sky" onclick="setModule04Subtab('sky')"
+                class="px-2 py-0.5 rounded text-[9px] font-mono text-slate-400 hover:text-white">
+                SKY &amp; GALACTIC
+              </button>
+            </div>
+          </div>
+
+          <div id="m04-hill-panel" class="space-y-1.5"></div>
+          <div id="m04-sky-panel" class="hidden space-y-1.5"></div>
+        </div>
 
         <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 px-1">
           <span id="tel-disc-method">Transit (2014)</span>
@@ -1090,29 +1108,63 @@
 
       let structureLabel = 'Unconstrained Bulk';
       let structureSource = 'DERIVED';
+      let structureMeaning = 'Bulk density estimates how tightly packed the planet’s interior is.';
+      let structurePct = 40;
+      let structureColor = 'bg-sky-400';
+
       if (dens !== null) {
         structureSource = astro.density_derived ? 'DERIVED (M, R)' : 'MEASURED';
-        if (dens >= 6.5) structureLabel = `High-Density Iron/Silicate (${dens.toFixed(2)} g/cm\u00b3)`;
-        else if (dens >= 3.8) structureLabel = `Silicate-Rich Terrestrial (${dens.toFixed(2)} g/cm\u00b3)`;
-        else if (dens >= 1.6) structureLabel = `Volatile / Ice-Enriched (${dens.toFixed(2)} g/cm\u00b3)`;
-        else structureLabel = `Low-Density H/He Envelope (${dens.toFixed(2)} g/cm\u00b3)`;
+        structurePct = Math.max(8, Math.min(100, (dens / 10.0) * 100));
+        if (dens >= 6.5) {
+          structureLabel = `High-Density Iron/Silicate (${dens.toFixed(2)} g/cm\u00b3)`;
+          structureMeaning = 'Very compact interior dominated by heavy metals or dense rock.';
+          structureColor = 'bg-amber-400';
+        } else if (dens >= 3.8) {
+          structureLabel = `Silicate-Rich Terrestrial (${dens.toFixed(2)} g/cm\u00b3)`;
+          structureMeaning = 'Rock-dominated bulk similar to Earth’s mantle and core balance.';
+          structureColor = 'bg-emerald-400';
+        } else if (dens >= 1.6) {
+          structureLabel = `Volatile / Ice-Enriched (${dens.toFixed(2)} g/cm\u00b3)`;
+          structureMeaning = 'Intermediate density suggesting water, ices, or a substantial envelope.';
+          structureColor = 'bg-sky-400';
+        } else {
+          structureLabel = `Low-Density H/He Envelope (${dens.toFixed(2)} g/cm\u00b3)`;
+          structureMeaning = 'Puffy or gas-rich structure dominated by light hydrogen/helium.';
+          structureColor = 'bg-indigo-400';
+        }
       } else if (r !== null) {
         structureSource = 'FROM RADIUS';
-        if (r < 1.25) structureLabel = 'Small Rocky Radius (< 1.25 R\u2295)';
-        else if (r < 2.0) structureLabel = 'Super-Earth Radius Regime';
-        else if (r < 4.0) structureLabel = 'Sub-Neptune Envelope Regime';
-        else structureLabel = 'Jovian / Giant Radius Regime';
+        structurePct = Math.max(10, Math.min(100, (Math.log10(Math.max(0.3, r) + 1) / Math.log10(22)) * 100));
+        if (r < 1.25) {
+          structureLabel = 'Small Rocky Radius (< 1.25 R\u2295)';
+          structureMeaning = 'Earth-scale size where rocky compositions are common.';
+        } else if (r < 2.0) {
+          structureLabel = 'Super-Earth Radius Regime';
+          structureMeaning = 'Larger than Earth; can be rocky or volatile-rich without mass data.';
+        } else if (r < 4.0) {
+          structureLabel = 'Sub-Neptune Envelope Regime';
+          structureMeaning = 'Typically hosts a thick volatile or gas envelope around a core.';
+        } else {
+          structureLabel = 'Jovian / Giant Radius Regime';
+          structureMeaning = 'Giant planet scale; mass measurement determines core vs. gas weight.';
+        }
       }
 
       const gravityLabel = grav !== null
-        ? `${grav.toFixed(2)} g\u2295 (${grav > 1.8 ? 'High Surface Gravity' : grav < 0.7 ? 'Low Surface Gravity' : 'Near-Earth Gravity'})`
+        ? `${grav.toFixed(2)} g\u2295 (${grav > 1.8 ? 'Strong Pull' : grav < 0.7 ? 'Light Pull' : 'Near-Earth'})`
         : (hasMass ? 'Computed' : 'Mass Unmeasured');
+      const gravityPct = grav !== null ? Math.max(8, Math.min(100, (grav / 4.0) * 100)) : 12;
+      const gravityMeaning = grav !== null
+        ? 'Surface pull relative to Earth (1.00 g\u2295); higher g increases atmospheric retention.'
+        : 'Needs a measured planet mass to calculate surface gravity.';
 
       let thermalProfile = `${planet.visual.thermal_regime} (${t !== null ? formatTemp(t) : 'N/A'})`;
       if (insol !== null) {
         const fluxTag = insol > 200 ? 'Extreme Flux' : insol > 5 ? 'Elevated Flux' : insol < 0.25 ? 'Faint Flux' : 'Moderate Flux';
         thermalProfile += ` \u2022 ${insol.toLocaleString()} S\u2295 (${fluxTag})`;
       }
+      const tempPct = t !== null ? Math.max(6, Math.min(100, ((t - 80) / 2600) * 100)) : 25;
+      const thermalMeaning = 'Equilibrium temperature assumes zero greenhouse warming; insolation is starlight vs. Earth (1 S\u2295).';
 
       let orbitProfile = ecc > 0.35
         ? `Eccentric Ellipse (e = ${ecc.toFixed(3)})`
@@ -1122,31 +1174,45 @@
       if (astro.roche_ratio !== null) {
         orbitProfile += ` \u2022 Roche ${(astro.roche_ratio * 100).toFixed(1)}%`;
       }
+      const eccPct = Math.max(6, Math.min(100, (ecc / 0.75) * 100));
+      const orbitMeaning = 'Eccentricity (0 = circle) drives seasonal swings; Roche % compares orbit to tidal breakup limit.';
 
       return [
         {
           label: 'BULK COMPOSITION',
           tag: structureSource,
           tagColor: structureSource === 'MEASURED' ? 'text-emerald-300' : 'text-sky-300',
-          value: structureLabel
+          value: structureLabel,
+          meaning: structureMeaning,
+          pct: structurePct,
+          barColor: structureColor
         },
         {
           label: 'SURFACE GRAVITY',
           tag: hasMass ? (astro.is_lower_limit ? 'Msini' : 'DERIVED') : 'NO MASS',
           tagColor: hasMass ? 'text-amber-300' : 'text-slate-500',
-          value: gravityLabel
+          value: gravityLabel,
+          meaning: gravityMeaning,
+          pct: gravityPct,
+          barColor: 'bg-sky-400'
         },
         {
           label: 'RADIATIVE STATE',
           tag: astro.eq_temp_derived ? 'DERIVED' : 'MEASURED',
           tagColor: astro.eq_temp_derived ? 'text-amber-300' : 'text-emerald-300',
-          value: thermalProfile
+          value: thermalProfile,
+          meaning: thermalMeaning,
+          pct: tempPct,
+          barColor: 'bg-amber-400'
         },
         {
           label: 'ORBITAL & ROCHE',
           tag: 'KEPLERIAN',
           tagColor: 'text-sky-300',
-          value: orbitProfile
+          value: orbitProfile,
+          meaning: orbitMeaning,
+          pct: eccPct,
+          barColor: 'bg-emerald-400'
         }
       ];
     }
@@ -1446,6 +1512,7 @@
     let timeWarpFactor = 10000;
     let mainMode = 'scanner';
     let hudFocusActive = false;
+    let module04Subtab = 'hill';
 
     const layers = {
       grid: true,
@@ -2244,6 +2311,130 @@
     // =========================================================================
     // TELEMETRY HUD & CATALOG DIRECTORY RENDERING
     // =========================================================================
+    function setModule04Subtab(tab) {
+      module04Subtab = tab === 'sky' ? 'sky' : 'hill';
+      const hillBtn = document.getElementById('btn-m04-tab-hill');
+      const skyBtn = document.getElementById('btn-m04-tab-sky');
+      const hillPanel = document.getElementById('m04-hill-panel');
+      const skyPanel = document.getElementById('m04-sky-panel');
+
+      if (hillBtn && skyBtn) {
+        hillBtn.className = module04Subtab === 'hill'
+          ? 'px-2 py-0.5 rounded text-[9px] font-mono bg-sky-500/25 text-sky-200 border border-sky-400/50'
+          : 'px-2 py-0.5 rounded text-[9px] font-mono text-slate-400 hover:text-white';
+        skyBtn.className = module04Subtab === 'sky'
+          ? 'px-2 py-0.5 rounded text-[9px] font-mono bg-amber-500/25 text-amber-200 border border-amber-400/50'
+          : 'px-2 py-0.5 rounded text-[9px] font-mono text-slate-400 hover:text-white';
+      }
+
+      if (hillPanel && skyPanel) {
+        if (module04Subtab === 'hill') {
+          hillPanel.classList.remove('hidden');
+          skyPanel.classList.add('hidden');
+        } else {
+          hillPanel.classList.add('hidden');
+          skyPanel.classList.remove('hidden');
+        }
+      }
+    }
+
+    function renderModule04SpatialPanels(p, astro, star, sys, loc, lyComputed) {
+      const hillPanel = document.getElementById('m04-hill-panel');
+      const skyPanel = document.getElementById('m04-sky-panel');
+      if (!hillPanel || !skyPanel) return;
+
+      const sCount = sys.star_count !== null ? sys.star_count : 'N/A';
+      const pCount = sys.planet_count !== null ? sys.planet_count : 'N/A';
+      const mCount = sys.moon_count_archive !== null ? sys.moon_count_archive : 'N/A';
+      const cbStr = sys.circumbinary === true ? 'CIRCUMBINARY' : (sys.circumbinary === false ? 'SINGLE-STAR ORBIT' : 'CB: N/A');
+      const ageStr = star.age_gyr !== null && star.age_gyr !== undefined ? `${star.age_gyr.toFixed(2)} Gyr` : 'AGE: N/A';
+
+      const hillAu = safeNumber(astro.hill_radius_au, null);
+      const smaAu = safeNumber(p.measured.semi_major_axis_au?.value, null);
+      const rEarth = safeNumber(p.measured.radius_earth?.value, null);
+      const rPlanetAu = rEarth !== null ? (rEarth * IAU.R_EARTH_KM) / 149597870.7 : null;
+
+      let hillRatioDisplay = 'N/A';
+      let planetDiskPx = 5;
+      let stableMoonRingPx = 14;
+      let hillMeaning = 'Hill radius (r_H) marks the zone where the planet’s gravity beats stellar tidal pull.';
+
+      if (hillAu !== null && hillAu > 0) {
+        const hillStr = `${hillAu.toFixed(6)} AU`;
+        const stableMoonAu = hillAu * 0.333;
+        hillRatioDisplay = `${hillStr} (stable moon zone \u2248 ${stableMoonAu.toFixed(6)} AU)`;
+
+        if (rPlanetAu !== null && rPlanetAu > 0) {
+          const rFrac = rPlanetAu / hillAu;
+          planetDiskPx = Math.max(3, Math.min(18, Math.round((Math.log10(Math.max(1e-6, rFrac) * 1000 + 1) / Math.log10(1001)) * 18)));
+        }
+        stableMoonRingPx = Math.max(planetDiskPx + 5, 19);
+        if (smaAu && smaAu > 0) {
+          const hillToOrbitPct = (hillAu / smaAu) * 100;
+          hillMeaning = `r_H is ${hillToOrbitPct.toFixed(2)}% of the ${smaAu} AU orbit. Prograde moons are typically stable inside ~1/3 r_H.`;
+        }
+      } else {
+        hillRatioDisplay = 'Requires mass, semi-major axis & star mass';
+        hillMeaning = 'Hill radius cannot be computed when planet mass or orbit size is missing.';
+      }
+
+      hillPanel.innerHTML = `
+        <div class="grid grid-cols-12 gap-2 items-center">
+          <div class="col-span-4 flex items-center justify-center bg-[#020409] rounded-md border border-slate-800/90 py-1.5">
+            <svg viewBox="0 0 80 80" class="w-16 h-16">
+              <circle cx="40" cy="40" r="34" fill="rgba(56,189,248,0.06)" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="2.5 2" />
+              <circle cx="40" cy="40" r="${stableMoonRingPx}" fill="none" stroke="#10b981" stroke-opacity="0.5" stroke-width="1" />
+              <circle cx="40" cy="40" r="${planetDiskPx}" fill="#f59e0b" fill-opacity="0.85" />
+              <text x="40" y="76" text-anchor="middle" fill="#7dd3fc" font-size="6.5" font-family="JetBrains Mono">r_H</text>
+            </svg>
+          </div>
+          <div class="col-span-8 space-y-1">
+            <div class="flex justify-between gap-1"><span class="text-slate-400">HILL RADIUS:</span><span class="text-amber-300 font-semibold text-right">${hillRatioDisplay}</span></div>
+            <div class="flex justify-between gap-1"><span class="text-slate-400">SYSTEM / AGE:</span><span class="text-sky-300 text-right">${sCount}★ / ${pCount}p &bull; ${ageStr}</span></div>
+            <div class="flex justify-between gap-1"><span class="text-slate-400">ORBIT / MOONS:</span><span class="text-slate-200 text-right">${cbStr} &bull; ${mCount} cat.</span></div>
+          </div>
+        </div>
+        <div class="text-[9px] text-slate-400 leading-snug">${hillMeaning}</div>
+        <div class="text-[9px] text-slate-500 leading-snug pt-1 border-t border-slate-800/70">${sys.moon_note || MOON_ARCHIVE_NOTE}</div>
+      `;
+
+      const ra = safeNumber(loc.ra_deg, null);
+      const dec = safeNumber(loc.dec_deg, null);
+      const glon = safeNumber(loc.galactic_lon_deg, null);
+      const glat = safeNumber(loc.galactic_lat_deg, null);
+      const lyStr = lyComputed !== null ? `${lyComputed.toFixed(2)} ly` : 'N/A';
+
+      const reticleX = ra !== null ? 10 + (ra / 360) * 100 : 60;
+      const reticleY = dec !== null ? 26 - (Math.max(-90, Math.min(90, dec)) / 90) * 20 : 26;
+      const galX = glon !== null ? 10 + (glon / 360) * 100 : 60;
+
+      skyPanel.innerHTML = `
+        <div class="grid grid-cols-12 gap-2 items-center">
+          <div class="col-span-5 flex items-center justify-center bg-[#020409] rounded-md border border-slate-800/90 py-1">
+            <svg viewBox="0 0 120 52" class="w-full h-12">
+              <rect x="10" y="6" width="100" height="40" rx="3" fill="rgba(15,23,42,0.45)" stroke="#1e293b" stroke-width="0.9" />
+              <line x1="10" y1="26" x2="110" y2="26" stroke="#334155" stroke-width="0.7" stroke-dasharray="2 2" />
+              <line x1="60" y1="6" x2="60" y2="46" stroke="#334155" stroke-width="0.7" stroke-dasharray="2 2" />
+              <path d="M10 34 Q60 16 110 32" fill="none" stroke="#10b981" stroke-opacity="0.35" stroke-width="0.9" />
+              ${glon !== null ? `<circle cx="${galX.toFixed(1)}" cy="26" r="2.2" fill="#10b981" />` : ''}
+              ${(ra !== null && dec !== null) ? `
+                <circle cx="${reticleX.toFixed(1)}" cy="${reticleY.toFixed(1)}" r="5" fill="none" stroke="#38bdf8" stroke-width="0.8" />
+                <circle cx="${reticleX.toFixed(1)}" cy="${reticleY.toFixed(1)}" r="2" fill="#f59e0b" />
+              ` : `<text x="60" y="29" text-anchor="middle" fill="#64748b" font-size="6.5" font-family="JetBrains Mono">NO COORDS</text>`}
+            </svg>
+          </div>
+          <div class="col-span-7 space-y-1">
+            <div class="flex justify-between gap-1"><span class="text-slate-400">RA / DEC:</span><span class="text-sky-300 text-right">${ra !== null ? `${ra.toFixed(2)}\u00b0` : 'N/A'}, ${dec !== null ? `${dec.toFixed(2)}\u00b0` : 'N/A'}</span></div>
+            <div class="flex justify-between gap-1"><span class="text-slate-400">GALACTIC:</span><span class="text-emerald-300 text-right">l=${glon !== null ? `${glon.toFixed(1)}\u00b0` : 'N/A'}, b=${glat !== null ? `${glat.toFixed(1)}\u00b0` : 'N/A'}</span></div>
+            <div class="flex justify-between gap-1"><span class="text-slate-400">LIGHT-YEARS:</span><span class="text-amber-300 text-right">${lyStr}</span></div>
+          </div>
+        </div>
+        <div class="text-[9px] text-slate-400 leading-snug">
+          RA/Dec locates the star on Earth’s sky; Galactic latitude (b) shows height above/below the Milky Way plane.
+        </div>
+      `;
+    }
+
     function updateTelemetryHUD(p) {
       if (!p) return;
       const m = p.measured;
@@ -2418,7 +2609,7 @@
         massBandEl.classList.add('hidden');
       }
 
-      // Module 04: Characteristic Profile, Host Star, Derived Astrophysics & System/Location
+      // Module 04: Characteristic Profile, Host Star, Derived Astrophysics & Spatial Panels
       const starHex = kelvinToHex(star.teff_k);
       document.getElementById('tel-star-dot').style.background = starHex;
       document.getElementById('tel-star-spec').textContent = star.spectral_type;
@@ -2428,12 +2619,16 @@
 
       const profileRows = buildCharacteristicProfile(p);
       document.getElementById('characteristic-profile-box').innerHTML = profileRows.map((row) => `
-        <div class="border-b border-slate-800/70 last:border-b-0 pb-1.5 last:pb-0">
+        <div class="bg-slate-950/60 border border-slate-800/80 rounded-md p-2 space-y-1">
           <div class="flex items-center justify-between text-[9px]">
-            <span class="text-slate-500">${row.label}</span>
-            <span class="${row.tagColor}">${row.tag}</span>
+            <span class="text-slate-400 font-semibold tracking-wider">${row.label}</span>
+            <span class="px-1.5 py-0.2 rounded bg-slate-900 border border-slate-800 ${row.tagColor}">${row.tag}</span>
           </div>
-          <div class="text-slate-200 mt-0.5">${row.value}</div>
+          <div class="text-white font-semibold text-[10px]">${row.value}</div>
+          <div class="h-1.5 w-full rounded-full bg-slate-900 overflow-hidden border border-slate-800/80">
+            <div class="h-full ${row.barColor} rounded-full transition-all duration-300" style="width:${row.pct.toFixed(1)}%"></div>
+          </div>
+          <div class="text-[9px] text-slate-400 leading-snug">${row.meaning}</div>
         </div>
       `).join('');
 
@@ -2454,30 +2649,10 @@
         <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">GRAVITY / DENSITY:</span><span class="text-sky-300 text-right">${gravStr} &bull; ${densStr}</span></div>
         <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">ESCAPE VELOCITY:</span><span class="text-amber-300">${vEscStr}</span></div>
         <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">FLUID ROCHE LIMIT:</span><span class="${astro.roche_ratio > 0.85 ? 'text-rose-400 font-semibold' : 'text-slate-300'} text-right">${rocheStr}</span></div>
+        <div class="text-[9px] text-slate-500 leading-snug pt-0.5 border-t border-slate-800/70">Escape velocity is speed needed to leave gravity; fluid Roche limit is where tidal forces can tear apart a body.</div>
       `;
 
-      const sCount = sys.star_count !== null ? sys.star_count : 'N/A';
-      const pCount = sys.planet_count !== null ? sys.planet_count : 'N/A';
-      const mCount = sys.moon_count_archive !== null ? sys.moon_count_archive : 'N/A';
-      const cbStr = sys.circumbinary === true ? 'CIRCUMBINARY' : (sys.circumbinary === false ? 'SINGLE-STAR ORBIT' : 'CB: N/A');
-      const ageStr = star.age_gyr !== null && star.age_gyr !== undefined ? `${star.age_gyr.toFixed(2)} Gyr` : 'AGE: N/A';
-      const hillStr = astro.hill_radius_au !== null && astro.hill_radius_au !== undefined
-        ? `${astro.hill_radius_au.toFixed(6)} AU`
-        : 'N/A';
-
-      const raStr = loc.ra_deg !== null && loc.ra_deg !== undefined ? `${loc.ra_deg.toFixed(3)}\u00b0` : 'N/A';
-      const decStr = loc.dec_deg !== null && loc.dec_deg !== undefined ? `${loc.dec_deg.toFixed(3)}\u00b0` : 'N/A';
-      const glonStr = loc.galactic_lon_deg !== null && loc.galactic_lon_deg !== undefined ? `${loc.galactic_lon_deg.toFixed(2)}\u00b0` : 'N/A';
-      const glatStr = loc.galactic_lat_deg !== null && loc.galactic_lat_deg !== undefined ? `${loc.galactic_lat_deg.toFixed(2)}\u00b0` : 'N/A';
-      const lyStr = lyComputed !== null ? `${lyComputed.toFixed(2)} ly` : 'N/A';
-
-      document.getElementById('system-location-box').innerHTML = `
-        <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">SYSTEM / STAR AGE:</span><span class="text-sky-300 text-right">${sCount}★ / ${pCount}p &bull; ${ageStr} &bull; ${cbStr}</span></div>
-        <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">HILL SPHERE / MOONS:</span><span class="text-amber-300 text-right">${hillStr} &bull; ${mCount} cat.</span></div>
-        <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">RA / DEC (ICRS):</span><span class="text-slate-200 text-right">${raStr}, ${decStr}</span></div>
-        <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">GALACTIC / LY:</span><span class="text-slate-300 text-right">l=${glonStr}, b=${glatStr} &bull; ${lyStr}</span></div>
-        <div class="text-[9px] text-slate-500 leading-snug pt-0.5 border-t border-slate-800/70">${sys.moon_note || MOON_ARCHIVE_NOTE}</div>
-      `;
+      renderModule04SpatialPanels(p, astro, star, sys, loc, lyComputed);
 
       const yrStr = p.discovery.year ? ` (${p.discovery.year})` : '';
       document.getElementById('tel-disc-method').textContent = `${p.discovery.method}${yrStr}`;
@@ -3048,10 +3223,3 @@
   </script>
 </body>
 </html>
-```[cite: 18]
-
-### How to Put This in Place
-1. Save the code above as **`index.html`** in your project folder/GitHub repository alongside **`exoplanets.json`** and **`sync_nasa_archive.py`**.
-2. Hard-refresh (`Ctrl+F5`) the page after uploading `exoplanets.json` and `index.html` to verify the live archive badge, the new **System / Hill Sphere / Sky Coordinates** block in Module 04, and tokens like `hill>0.01` or `cb:true`.
-
-Would you like to visualize the Hill sphere or sky/galactic coordinates with an extra overlay or chart next?

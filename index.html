@@ -1181,11 +1181,11 @@
 
       if (!shaderPreset) {
         if (planetClass === 'Terrestrial' || planetClass === 'Super-Earth') {
-          shaderPreset = tempK >= 1350 ? 'lava_world' : 'rocky_temperate';
+          shaderPreset = tempK >= 1400 ? 'lava_world' : 'rocky_temperate';
         } else if (planetClass === 'Sub-Neptune') {
           shaderPreset = 'sub_neptune_haze';
         } else {
-          shaderPreset = tempK >= 1450 ? 'gas_giant_ultrahot' : 'gas_giant_banded';
+          shaderPreset = tempK >= 1500 ? 'gas_giant_ultrahot' : 'gas_giant_banded';
         }
       }
 
@@ -2635,7 +2635,7 @@
     function parseCatalogQuery(rawQuery) {
       const tokens = rawQuery.trim().split(/\s+/).filter(Boolean);
       const numericRules = [], fieldRules = [], boolRules = [], textTerms = [];
-      const numRe = /^(r|rad|radius|t|teq|temp|m|mass|p|per|period|e|ecc|d|dist|y|year|hill|moons?|stars?|planets?|age|ra|dec)(<=|>=|<|>|=)(-?\d+(?:\.\d+)?)$/i;
+      const numRe = /^(r|rad|radius|t|teq|temp|m|mass|p|per|period|e|ecc|d|dist|sma|y|year|hill|moons?|stars?|planets?|age|ra|dec)(<=|>=|<|>|=)(-?\d+(?:\.\d+)?)$/i;
       const fieldRe = /^(star|host|method|spec|fac|facility|cb|circumbinary):(.+)$/i;
 
       for (const tok of tokens) {
@@ -2735,16 +2735,17 @@
         if (thermalFilter !== 'ALL' && p.visual.thermal_regime !== thermalFilter) return false;
         for (const rule of numericRules) {
           let lhs = null;
-          if (rule.key.startsWith('r')) lhs = p.measured.radius_earth?.value;
-          else if (rule.key.startsWith('t')) lhs = p.measured.eq_temp_k?.value;
-          else if (rule.key.startsWith('m') && !rule.key.startsWith('moon')) lhs = p.measured.mass_earth?.value;
+          if (rule.key === 'ra') lhs = p.location?.ra_deg;
+          else if (rule.key === 'dec') lhs = p.location?.dec_deg;
+          else if (rule.key === 'sma') lhs = p.measured.semi_major_axis_au?.value;
           else if (rule.key.startsWith('moon')) lhs = p.system?.moon_count_archive;
           else if (rule.key.startsWith('star')) lhs = p.system?.star_count;
           else if (rule.key.startsWith('planet')) lhs = p.system?.planet_count;
           else if (rule.key.startsWith('hill')) lhs = p.derived?.hill_radius_au;
           else if (rule.key.startsWith('age')) lhs = p.measured.host_star?.age_gyr;
-          else if (rule.key === 'ra') lhs = p.location?.ra_deg;
-          else if (rule.key === 'dec') lhs = p.location?.dec_deg;
+          else if (rule.key.startsWith('r')) lhs = p.measured.radius_earth?.value;
+          else if (rule.key.startsWith('t')) lhs = p.measured.eq_temp_k?.value;
+          else if (rule.key.startsWith('m')) lhs = p.measured.mass_earth?.value;
           else if (rule.key.startsWith('p')) lhs = p.measured.orbital_period_days?.value;
           else if (rule.key.startsWith('e')) lhs = p.measured.eccentricity?.value;
           else if (rule.key.startsWith('d')) lhs = p.location?.distance_pc ?? p.measured.host_star?.distance_pc;
@@ -2770,17 +2771,18 @@
       });
 
       filtered.sort((a, b) => {
-        if (sortBy === 'radius_desc') return (safeNumber(b.measured.radius_earth?.value, -1)) - (safeNumber(a.measured.radius_earth?.value, -1));
-        if (sortBy === 'radius_asc') return (safeNumber(a.measured.radius_earth?.value, 1e9)) - (safeNumber(b.measured.radius_earth?.value, 1e9));
-        if (sortBy === 'temp_desc') return (safeNumber(b.measured.eq_temp_k?.value, -1)) - (safeNumber(a.measured.eq_temp_k?.value, -1));
-        if (sortBy === 'temp_asc') return (safeNumber(a.measured.eq_temp_k?.value, 1e9)) - (safeNumber(b.measured.eq_temp_k?.value, 1e9));
-        if (sortBy === 'dist_asc') {
+        let diff = 0;
+        if (sortBy === 'radius_desc') diff = (safeNumber(b.measured.radius_earth?.value, -1)) - (safeNumber(a.measured.radius_earth?.value, -1));
+        else if (sortBy === 'radius_asc') diff = (safeNumber(a.measured.radius_earth?.value, 1e9)) - (safeNumber(b.measured.radius_earth?.value, 1e9));
+        else if (sortBy === 'temp_desc') diff = (safeNumber(b.measured.eq_temp_k?.value, -1)) - (safeNumber(a.measured.eq_temp_k?.value, -1));
+        else if (sortBy === 'temp_asc') diff = (safeNumber(a.measured.eq_temp_k?.value, 1e9)) - (safeNumber(b.measured.eq_temp_k?.value, 1e9));
+        else if (sortBy === 'dist_asc') {
           const da = (a.location?.distance_pc ?? a.measured.host_star.distance_pc) > 0 ? (a.location?.distance_pc ?? a.measured.host_star.distance_pc) : 999999;
           const db = (b.location?.distance_pc ?? b.measured.host_star.distance_pc) > 0 ? (b.location?.distance_pc ?? b.measured.host_star.distance_pc) : 999999;
-          return da - db;
+          diff = da - db;
         }
-        if (sortBy === 'year_desc') return (b.discovery.year || 0) - (a.discovery.year || 0);
-        return a.pl_name.localeCompare(b.pl_name);
+        else if (sortBy === 'year_desc') diff = (b.discovery.year || 0) - (a.discovery.year || 0);
+        return diff !== 0 ? diff : a.pl_name.localeCompare(b.pl_name);
       });
 
       return filtered;

@@ -10,7 +10,7 @@ from pathlib import Path
 
 TAP_SYNC_URL = "https://exoplanetarchive.ipac.caltech.edu/TAP/sync"
 
-# IAU 2015 Nominal Constants
+# IAU 2015 Nominal Constants & Unit Conversions
 R_EARTH_KM = 6371.0
 R_JUP_REARTH = 11.209
 RHO_EARTH_GCM3 = 5.514
@@ -18,10 +18,16 @@ RHO_SUN_GCM3 = 1.408
 V_ESC_EARTH_KMS = 11.186
 R_SUN_AU = 0.00465047
 T_SUN_K = 5772.0
+PC_TO_LY = 3.261563777
+M_EARTH_TO_M_SUN = 1.0 / 332946.0487
 
 COLUMNS = [
     "pl_name",
     "hostname",
+    "sy_snum",
+    "sy_pnum",
+    "sy_mnum",
+    "cb_flag",
     "discoverymethod",
     "disc_year",
     "disc_facility",
@@ -56,8 +62,13 @@ COLUMNS = [
     "st_rad",
     "st_mass",
     "st_dens",
+    "st_age",
     "sy_dist",
     "sy_vmag",
+    "ra",
+    "dec",
+    "glon",
+    "glat",
 ]
 
 
@@ -73,6 +84,11 @@ def num_or_none(val):
         return None if (math.isnan(f) or math.isinf(f)) else f
     except (TypeError, ValueError):
         return None
+
+
+def int_or_none(val):
+    num = num_or_none(val)
+    return int(num) if num is not None else None
 
 
 def metric_obj(val, err_up=None, err_lo=None, fallback_val=None):
@@ -114,6 +130,7 @@ def compute_derived(
     st_rad: float | None,
     st_mass: float | None,
     st_dens: float | None,
+    distance_pc: float | None,
     is_min_mass: bool,
 ) -> dict:
     r = radius_obj["value"] if radius_obj else None
@@ -167,6 +184,13 @@ def compute_derived(
         if sma and sma > 0:
             roche_ratio = round(roche_fluid_au / sma, 4)
 
+    hill_radius_au = None
+    if sma and sma > 0 and m and m > 0 and st_mass and st_mass > 0:
+        mass_ratio = (m * M_EARTH_TO_M_SUN) / (3.0 * st_mass)
+        hill_radius_au = round(sma * (mass_ratio ** (1.0 / 3.0)), 6)
+
+    distance_ly = round(distance_pc * PC_TO_LY, 2) if (distance_pc is not None and distance_pc >= 0) else None
+
     return {
         "eq_temp_obj": eq_temp_obj,
         "eq_temp_derived": eq_temp_derived,
@@ -180,6 +204,8 @@ def compute_derived(
         "escape_vel_kms": escape_vel,
         "roche_fluid_au": roche_fluid_au,
         "roche_ratio": roche_ratio,
+        "hill_radius_au": hill_radius_au,
+        "distance_ly": distance_ly,
         "is_lower_limit": is_min_mass,
     }
 
@@ -244,7 +270,7 @@ def fetch_pscomppars(limit: int | None = None, retries: int = 3, timeout: int = 
     adql = f"SELECT {top_clause}{select_clause} FROM pscomppars ORDER BY pl_name ASC"
     params = urllib.parse.urlencode({"query": adql, "format": "json"})
     url = f"{TAP_SYNC_URL}?{params}"
-    req = urllib.request.Request(url, headers={"User-Agent": "VisualExoplanetDirectory/2.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "VisualExoplanetDirectory/2.1"})
 
     last_err: Exception | None = None
     for attempt in range(1, retries + 1):
@@ -278,6 +304,13 @@ def transform_row(row: dict) -> dict:
     st_rad = num_or_none(row.get("st_rad"))
     st_mass = num_or_none(row.get("st_mass"))
     st_dens = num_or_none(row.get("st_dens"))
+    st_age = num_or_none(row.get("st_age"))
+    distance_pc = num_or_none(row.get("sy_dist"))
+
+    sy_snum = int_or_none(row.get("sy_snum"))
+    sy_pnum = int_or_none(row.get("sy_pnum"))
+    sy_mnum = int_or_none(row.get("sy_mnum"))
+    cb_flag = int_or_none(row.get("cb_flag"))
 
     mass_prov = (row.get("pl_bmassprov") or "").strip()
     mass_is_minimum = mass_prov.lower() in {"msini", "m*sin(i)"}
@@ -293,6 +326,7 @@ def transform_row(row: dict) -> dict:
         st_rad=st_rad,
         st_mass=st_mass,
         st_dens=st_dens,
+        distance_pc=distance_pc,
         is_min_mass=mass_is_minimum,
     )
 
@@ -302,13 +336,28 @@ def transform_row(row: dict) -> dict:
     t_val = final_eq_temp["value"] if final_eq_temp else None
 
     return {
-        "schema_version": "2.0.0",
+        "schema_version": "2.1.0",
         "id": slugify(pl_name),
         "pl_name": pl_name,
         "hostname": row.get("hostname"),
+        "system": {
+            "star_count": sy_snum,
+            "planet_count": sy_pnum,
+            "moon_count_archive": sy_mnum,
+            "circumbinary": bool(cb_flag) if cb_flag is not None else None,
+            "moon_note": "Confirmed exomoons are not routinely cataloged in pscomppars; use hill_radius_au for gravitational moon-hosting scale.",
+        },
+        "location": {
+            "ra_deg": num_or_none(row.get("ra")),
+            "dec_deg": num_or_none(row.get("dec")),
+            "galactic_lon_deg": num_or_none(row.get("glon")),
+            "galactic_lat_deg": num_or_none(row.get("glat")),
+            "distance_pc": distance_pc,
+            "distance_ly": astro["distance_ly"],
+        },
         "discovery": {
             "method": row.get("discoverymethod"),
-            "year": int(row["disc_year"]) if num_or_none(row.get("disc_year")) is not None else None,
+            "year": int_or_none(row.get("disc_year")),
             "facility": row.get("disc_facility"),
         },
         "measured": {
@@ -329,7 +378,8 @@ def transform_row(row: dict) -> dict:
                 "radius_solar": st_rad,
                 "mass_solar": st_mass,
                 "density_gcm3": st_dens,
-                "distance_pc": num_or_none(row.get("sy_dist")),
+                "age_gyr": st_age,
+                "distance_pc": distance_pc,
                 "vmag": num_or_none(row.get("sy_vmag")),
             },
         },
@@ -362,6 +412,8 @@ def transform_row(row: dict) -> dict:
             "escape_vel_kms": astro["escape_vel_kms"],
             "roche_fluid_au": astro["roche_fluid_au"],
             "roche_ratio": astro["roche_ratio"],
+            "hill_radius_au": astro["hill_radius_au"],
+            "distance_ly": astro["distance_ly"],
             "is_lower_limit": astro["is_lower_limit"],
         },
         "visual": derive_visual(r_val, t_val, st_teff),
@@ -375,7 +427,7 @@ def main(output_path: str = "exoplanets.json", limit: int | None = None):
         raise RuntimeError("No valid exoplanet records were produced from pscomppars.")
 
     payload = {
-        "schema_version": "2.0.0",
+        "schema_version": "2.1.0",
         "source": "NASA Exoplanet Archive (pscomppars)",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "count": len(planets),

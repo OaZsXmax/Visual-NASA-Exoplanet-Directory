@@ -306,7 +306,7 @@
         <!-- Live Search, Thermal Filter & Sort Bar -->
         <div class="flex gap-1.5">
           <input id="hud-search" type="text" oninput="resetCatalogPage(); renderTargetList()"
-            placeholder="Name, star, method, r>2, t<350, d<50..."
+            placeholder="Name, star, r>2, t<350, hill>0.01, cb:true..."
             class="flex-1 min-w-0 bg-[#03050a]/85 border border-slate-700/80 focus:border-sky-400 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white placeholder-slate-500 focus:outline-none" />
           <button type="button" onclick="clearSearchFilters()" title="Reset Search & Filters"
             class="px-2 py-1.5 rounded-lg bg-slate-900/85 hover:bg-sky-500/20 border border-slate-700/80 hover:border-sky-400/50 text-[10px] font-mono text-slate-300 hover:text-white">
@@ -336,7 +336,7 @@
         </div>
 
         <div class="text-[9px] font-mono text-slate-500 leading-tight">
-          Query tokens: <span class="text-slate-400">r&gt;2</span>, <span class="text-slate-400">t&lt;350</span>, <span class="text-slate-400">m&gt;10</span>, <span class="text-slate-400">p&lt;15</span>, <span class="text-slate-400">e&gt;0.2</span>, <span class="text-slate-400">d&lt;50</span>, <span class="text-slate-400">star:TRAPPIST</span>, <span class="text-slate-400">method:Transit</span>
+          Tokens: <span class="text-slate-400">r&gt;2</span>, <span class="text-slate-400">t&lt;350</span>, <span class="text-slate-400">d&lt;50</span>, <span class="text-slate-400">hill&gt;0.01</span>, <span class="text-slate-400">moons&gt;0</span>, <span class="text-slate-400">stars&gt;1</span>, <span class="text-slate-400">age&gt;4</span>, <span class="text-slate-400">cb:true</span>, <span class="text-slate-400">star:TRAPPIST</span>
         </div>
 
         <!-- Class Filter Pills -->
@@ -635,6 +635,9 @@
 
         <div id="derived-physics-box" class="bg-[#03050a]/80 border border-slate-800 rounded-lg p-2.5 space-y-1.5 text-[10px] font-mono"></div>
 
+        <!-- v2.1.0 System, Hill Sphere / Moons & Sky Coordinates Readout -->
+        <div id="system-location-box" class="bg-[#03050a]/80 border border-slate-800 rounded-lg p-2.5 space-y-1.5 text-[10px] font-mono"></div>
+
         <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 px-1">
           <span id="tel-disc-method">Transit (2014)</span>
           <span id="tel-disc-fac" class="text-slate-300 truncate max-w-[175px]">Kepler</span>
@@ -752,14 +755,19 @@
       V_ESC_EARTH_KMS: 11.186,
       R_SUN_AU: 0.00465047,
       T_SUN_K: 5772.0,
-      PC_TO_LY: 3.26156
+      PC_TO_LY: 3.261563777,
+      M_EARTH_TO_M_SUN: 1.0 / 332946.0487
     };
+
+    const MOON_ARCHIVE_NOTE = 'Confirmed exomoons are not routinely cataloged in pscomppars; use hill_radius_au for gravitational moon-hosting scale.';
 
     const SAMPLE_EXOPLANETS = [
       {
         id: 'kepler-186-f',
         pl_name: 'Kepler-186 f',
         hostname: 'Kepler-186',
+        system: { star_count: 1, planet_count: 5, moon_count_archive: 0, circumbinary: false, moon_note: MOON_ARCHIVE_NOTE },
+        location: { ra_deg: 297.737, dec_deg: 43.949, galactic_lon_deg: 79.35, galactic_lat_deg: 8.21, distance_pc: 178.5, distance_ly: 582.19 },
         discovery: { method: 'Transit', year: 2014, facility: 'Kepler' },
         measured: {
           radius_earth: { value: 1.17, err_upper: 0.08, err_lower: -0.07 },
@@ -770,13 +778,15 @@
           eccentricity: { value: 0.04, err_upper: 0.02, err_lower: -0.02 },
           eq_temp_k: { value: 188, err_upper: 14, err_lower: -14 },
           insolation_earth: { value: 0.32, err_upper: 0.06, err_lower: -0.05 },
-          host_star: { spectral_type: 'M1 V', teff_k: 3755, radius_solar: 0.52, mass_solar: 0.54, distance_pc: 178.5 }
+          host_star: { spectral_type: 'M1 V', teff_k: 3755, radius_solar: 0.52, mass_solar: 0.54, age_gyr: 4.0, distance_pc: 178.5 }
         }
       },
       {
         id: 'trappist-1-e',
         pl_name: 'TRAPPIST-1 e',
         hostname: 'TRAPPIST-1',
+        system: { star_count: 1, planet_count: 7, moon_count_archive: 0, circumbinary: false, moon_note: MOON_ARCHIVE_NOTE },
+        location: { ra_deg: 346.622, dec_deg: -5.041, galactic_lon_deg: 66.52, galactic_lat_deg: -62.95, distance_pc: 12.43, distance_ly: 40.54 },
         discovery: { method: 'Transit', year: 2017, facility: 'La Silla Observatory' },
         measured: {
           radius_earth: { value: 0.92, err_upper: 0.013, err_lower: -0.012 },
@@ -787,13 +797,15 @@
           eccentricity: { value: 0.0051, err_upper: 0.0017, err_lower: -0.0016 },
           eq_temp_k: { value: 251, err_upper: 4, err_lower: -4 },
           insolation_earth: { value: 0.662, err_upper: 0.023, err_lower: -0.022 },
-          host_star: { spectral_type: 'M8 V', teff_k: 2566, radius_solar: 0.119, mass_solar: 0.0898, distance_pc: 12.43 }
+          host_star: { spectral_type: 'M8 V', teff_k: 2566, radius_solar: 0.119, mass_solar: 0.0898, age_gyr: 7.6, distance_pc: 12.43 }
         }
       },
       {
         id: 'k2-18-b',
         pl_name: 'K2-18 b',
         hostname: 'K2-18',
+        system: { star_count: 1, planet_count: 2, moon_count_archive: 0, circumbinary: false, moon_note: MOON_ARCHIVE_NOTE },
+        location: { ra_deg: 172.56, dec_deg: 7.588, galactic_lon_deg: 253.78, galactic_lat_deg: 62.74, distance_pc: 38.01, distance_ly: 123.97 },
         discovery: { method: 'Transit', year: 2015, facility: 'Kepler' },
         measured: {
           radius_earth: { value: 2.61, err_upper: 0.087, err_lower: -0.087 },
@@ -804,13 +816,15 @@
           eccentricity: { value: 0.2, err_upper: 0.08, err_lower: -0.08 },
           eq_temp_k: { value: 265, err_upper: 12, err_lower: -12 },
           insolation_earth: { value: 1.04, err_upper: 0.12, err_lower: -0.11 },
-          host_star: { spectral_type: 'M2.5 V', teff_k: 3457, radius_solar: 0.4445, mass_solar: 0.495, distance_pc: 38.01 }
+          host_star: { spectral_type: 'M2.5 V', teff_k: 3457, radius_solar: 0.4445, mass_solar: 0.495, age_gyr: 2.4, distance_pc: 38.01 }
         }
       },
       {
         id: '55-cnc-e',
         pl_name: '55 Cnc e',
         hostname: '55 Cnc',
+        system: { star_count: 2, planet_count: 5, moon_count_archive: 0, circumbinary: false, moon_note: MOON_ARCHIVE_NOTE },
+        location: { ra_deg: 133.149, dec_deg: 28.33, galactic_lon_deg: 196.95, galactic_lat_deg: 37.95, distance_pc: 12.59, distance_ly: 41.06 },
         discovery: { method: 'Radial Velocity', year: 2004, facility: 'Lick Observatory' },
         measured: {
           radius_earth: { value: 1.947, err_upper: 0.024, err_lower: -0.024 },
@@ -821,13 +835,15 @@
           eccentricity: { value: 0.05, err_upper: 0.03, err_lower: -0.03 },
           eq_temp_k: { value: 1958, err_upper: 28, err_lower: -28 },
           insolation_earth: { value: 3820, err_upper: 210, err_lower: -195 },
-          host_star: { spectral_type: 'G8 V', teff_k: 5196, radius_solar: 0.943, mass_solar: 0.905, distance_pc: 12.59 }
+          host_star: { spectral_type: 'G8 V', teff_k: 5196, radius_solar: 0.943, mass_solar: 0.905, age_gyr: 10.2, distance_pc: 12.59 }
         }
       },
       {
         id: 'hd-189733-b',
         pl_name: 'HD 189733 b',
         hostname: 'HD 189733',
+        system: { star_count: 2, planet_count: 1, moon_count_archive: 0, circumbinary: false, moon_note: MOON_ARCHIVE_NOTE },
+        location: { ra_deg: 300.182, dec_deg: 22.711, galactic_lon_deg: 61.33, galactic_lat_deg: -3.25, distance_pc: 19.78, distance_ly: 64.51 },
         discovery: { method: 'Radial Velocity', year: 2005, facility: 'Haute-Provence Observatory' },
         measured: {
           radius_earth: { value: 12.78, err_upper: 0.22, err_lower: -0.22 },
@@ -838,13 +854,15 @@
           eccentricity: { value: 0.004, err_upper: 0.002, err_lower: -0.002 },
           eq_temp_k: { value: 1209, err_upper: 16, err_lower: -16 },
           insolation_earth: { value: 394, err_upper: 18, err_lower: -18 },
-          host_star: { spectral_type: 'K1.5 V', teff_k: 4875, radius_solar: 0.756, mass_solar: 0.806, distance_pc: 19.78 }
+          host_star: { spectral_type: 'K1.5 V', teff_k: 4875, radius_solar: 0.756, mass_solar: 0.806, age_gyr: 5.2, distance_pc: 19.78 }
         }
       },
       {
         id: 'wasp-121-b',
         pl_name: 'WASP-121 b',
         hostname: 'WASP-121',
+        system: { star_count: 1, planet_count: 1, moon_count_archive: 0, circumbinary: false, moon_note: MOON_ARCHIVE_NOTE },
+        location: { ra_deg: 107.6, dec_deg: -39.097, galactic_lon_deg: 249.55, galactic_lat_deg: -14.36, distance_pc: 270.0, distance_ly: 880.62 },
         discovery: { method: 'Transit', year: 2015, facility: 'WASP-South' },
         measured: {
           radius_earth: { value: 20.34, err_upper: 0.34, err_lower: -0.34 },
@@ -855,7 +873,7 @@
           eccentricity: { value: 0.0, err_upper: null, err_lower: null },
           eq_temp_k: { value: 2358, err_upper: 52, err_lower: -52 },
           insolation_earth: { value: 5720, err_upper: 480, err_lower: -450 },
-          host_star: { spectral_type: 'F6 V', teff_k: 6459, radius_solar: 1.458, mass_solar: 1.353, distance_pc: 270.0 }
+          host_star: { spectral_type: 'F6 V', teff_k: 6459, radius_solar: 1.458, mass_solar: 1.353, age_gyr: 1.5, distance_pc: 270.0 }
         }
       }
     ];
@@ -867,6 +885,18 @@
       if (val === null || val === undefined || val === '') return fallback;
       const n = Number(val);
       return Number.isFinite(n) ? n : fallback;
+    }
+
+    function safeInt(val, fallback = null) {
+      const n = safeNumber(val, null);
+      return n !== null ? Math.trunc(n) : fallback;
+    }
+
+    function formatRadiusShort(rVal) {
+      if (rVal === null || rVal === undefined || !Number.isFinite(rVal)) return 'R: N/A';
+      if (rVal < 0.1) return `${rVal.toFixed(3)} R\u2295`;
+      if (rVal >= 10) return `${rVal.toFixed(1)} R\u2295`;
+      return `${rVal.toFixed(2)} R\u2295`;
     }
 
     function normalizeMetricObj(raw, fallbackVal = null, defaultErr = null) {
@@ -950,6 +980,7 @@
       const smaObj = measured.semi_major_axis_au;
       const star = measured.host_star;
       const isMinMass = Boolean(measured.mass_is_minimum);
+      const rawDerived = rawItem && typeof rawItem.derived === 'object' && rawItem.derived ? rawItem.derived : {};
 
       const r = rObj ? rObj.value : null;
       const rSig = rObj ? Math.max(Math.abs(rObj.err_upper || 0), Math.abs(rObj.err_lower || 0)) : 0;
@@ -960,7 +991,7 @@
       const mFrac = m && m > 0 ? mSig / m : 0;
 
       let eqTemp = measured.eq_temp_k;
-      let eqTempDerived = false;
+      let eqTempDerived = Boolean(rawDerived.eq_temp_derived);
       if ((!eqTemp || eqTemp.value === null) && star.teff_k && star.radius_solar && smaObj && smaObj.value > 0) {
         const rStarAu = star.radius_solar * IAU.R_SUN_AU;
         eqTemp = { value: Math.round(star.teff_k * Math.sqrt(rStarAu / (2.0 * smaObj.value))), err_upper: null, err_lower: null };
@@ -970,16 +1001,16 @@
       }
 
       let insol = measured.insolation_earth;
-      let insolDerived = false;
+      let insolDerived = Boolean(rawDerived.insolation_derived);
       if ((!insol || insol.value === null) && star.teff_k && star.radius_solar && smaObj && smaObj.value > 0) {
         const sCalc = Math.pow(star.radius_solar, 2) * Math.pow(star.teff_k / IAU.T_SUN_K, 4) / Math.pow(smaObj.value, 2);
-        insol = { value: Number(sCalc.toFixed(3)), err_upper: null, err_lower: null };
+        insol = { value: Number(sCalc.toFixed(4)), err_upper: null, err_lower: null };
         insolDerived = true;
       }
 
-      let surfaceGravityG = null;
-      let surfaceGravityErr = null;
-      if (m !== null && r !== null && r > 0) {
+      let surfaceGravityG = safeNumber(rawDerived.surface_gravity_g, null);
+      let surfaceGravityErr = safeNumber(rawDerived.surface_gravity_err, null);
+      if (surfaceGravityG === null && m !== null && r !== null && r > 0) {
         surfaceGravityG = m / (r * r);
         if (mFrac > 0 || rFrac > 0) {
           surfaceGravityErr = surfaceGravityG * Math.sqrt(Math.pow(mFrac, 2) + Math.pow(2 * rFrac, 2));
@@ -987,9 +1018,9 @@
       }
 
       const rawDens = normalizeMetricObj(measured.density_gcm3 !== undefined ? measured.density_gcm3 : rawItem.pl_dens, null, null);
-      let densityGcm3 = rawDens ? rawDens.value : null;
-      let densityErr = rawDens ? Math.max(Math.abs(rawDens.err_upper || 0), Math.abs(rawDens.err_lower || 0)) : null;
-      let densityDerived = false;
+      let densityGcm3 = rawDens ? rawDens.value : safeNumber(rawDerived.density_gcm3, null);
+      let densityErr = rawDens ? Math.max(Math.abs(rawDens.err_upper || 0), Math.abs(rawDens.err_lower || 0)) : safeNumber(rawDerived.density_err, null);
+      let densityDerived = Boolean(rawDerived.density_derived);
       if (densityGcm3 === null && m !== null && r !== null && r > 0) {
         densityGcm3 = IAU.RHO_EARTH_GCM3 * (m / Math.pow(r, 3));
         densityDerived = true;
@@ -998,23 +1029,34 @@
         }
       }
 
-      let escapeVelKms = null;
-      if (m !== null && r !== null && r > 0) {
+      let escapeVelKms = safeNumber(rawDerived.escape_vel_kms, null);
+      if (escapeVelKms === null && m !== null && r !== null && r > 0) {
         escapeVelKms = IAU.V_ESC_EARTH_KMS * Math.sqrt(m / r);
       }
 
       const rhoStarGcm3 = safeNumber(star.density_gcm3, null) ||
         (star.mass_solar && star.radius_solar > 0 ? IAU.RHO_SUN_GCM3 * (star.mass_solar / Math.pow(star.radius_solar, 3)) : IAU.RHO_SUN_GCM3);
       const effPlanetRho = densityGcm3 || (r !== null && r < 2.0 ? 5.2 : 1.3);
-      let rocheFluidAu = null;
-      let rocheRatio = null;
-      if (star.radius_solar > 0 && effPlanetRho > 0) {
+      let rocheFluidAu = safeNumber(rawDerived.roche_fluid_au, null);
+      let rocheRatio = safeNumber(rawDerived.roche_ratio, null);
+      if (rocheFluidAu === null && star.radius_solar > 0 && effPlanetRho > 0) {
         const rStarAu = star.radius_solar * IAU.R_SUN_AU;
         rocheFluidAu = 2.44 * rStarAu * Math.pow(rhoStarGcm3 / effPlanetRho, 1.0 / 3.0);
-        if (smaObj && smaObj.value > 0) {
-          rocheRatio = rocheFluidAu / smaObj.value;
-        }
       }
+      if (rocheRatio === null && rocheFluidAu !== null && smaObj && smaObj.value > 0) {
+        rocheRatio = rocheFluidAu / smaObj.value;
+      }
+
+      let hillRadiusAu = safeNumber(rawDerived.hill_radius_au, null);
+      if (hillRadiusAu === null && smaObj && smaObj.value > 0 && m !== null && m > 0 && star.mass_solar && star.mass_solar > 0) {
+        const massRatio = (m * IAU.M_EARTH_TO_M_SUN) / (3.0 * star.mass_solar);
+        hillRadiusAu = smaObj.value * Math.pow(massRatio, 1.0 / 3.0);
+      }
+
+      const distPc = safeNumber(star.distance_pc, null);
+      const distanceLy = safeNumber(rawDerived.distance_ly, null) !== null
+        ? safeNumber(rawDerived.distance_ly, null)
+        : (distPc !== null && distPc >= 0 ? Number((distPc * IAU.PC_TO_LY).toFixed(2)) : null);
 
       return {
         eq_temp: eqTemp,
@@ -1029,6 +1071,8 @@
         escape_vel_kms: escapeVelKms,
         roche_fluid_au: rocheFluidAu,
         roche_ratio: rocheRatio,
+        hill_radius_au: hillRadiusAu,
+        distance_ly: distanceLy,
         is_lower_limit: isMinMass
       };
     }
@@ -1275,6 +1319,8 @@
       const star = m.host_star && typeof m.host_star === 'object' ? m.host_star : {};
       const disc = item.discovery && typeof item.discovery === 'object' ? item.discovery : {};
       const fut = item.future && typeof item.future === 'object' ? item.future : {};
+      const sys = item.system && typeof item.system === 'object' ? item.system : {};
+      const loc = item.location && typeof item.location === 'object' ? item.location : {};
 
       const rObj = normalizeMetricObj(m.radius_earth !== undefined ? m.radius_earth : item.pl_rade, null, null);
       const tObj = normalizeMetricObj(m.eq_temp_k !== undefined ? m.eq_temp_k : item.pl_eqt, null, null);
@@ -1286,10 +1332,26 @@
       const eccObj = normalizeMetricObj(m.eccentricity !== undefined ? m.eccentricity : item.pl_orbeccen, 0, null);
 
       const teff = safeNumber(star.teff_k !== undefined ? star.teff_k : item.st_teff, null);
-      const distPc = safeNumber(star.distance_pc !== undefined ? star.distance_pc : item.sy_dist, null);
+      const distPc = safeNumber(
+        loc.distance_pc !== undefined ? loc.distance_pc : (star.distance_pc !== undefined ? star.distance_pc : item.sy_dist),
+        null
+      );
       const radSolar = safeNumber(star.radius_solar !== undefined ? star.radius_solar : item.st_rad, null);
       const massSolar = safeNumber(star.mass_solar !== undefined ? star.mass_solar : item.st_mass, null);
       const densStar = safeNumber(star.density_gcm3 !== undefined ? star.density_gcm3 : item.st_dens, null);
+      const ageGyr = safeNumber(star.age_gyr !== undefined ? star.age_gyr : item.st_age, null);
+      const vmag = safeNumber(star.vmag !== undefined ? star.vmag : item.sy_vmag, null);
+
+      const cbRaw = sys.circumbinary !== undefined ? sys.circumbinary : item.cb_flag;
+      const circumbinary = cbRaw === null || cbRaw === undefined || cbRaw === '' ? null : Boolean(Number(cbRaw) || cbRaw === true);
+
+      const systemBlock = {
+        star_count: safeInt(sys.star_count !== undefined ? sys.star_count : item.sy_snum, null),
+        planet_count: safeInt(sys.planet_count !== undefined ? sys.planet_count : item.sy_pnum, null),
+        moon_count_archive: safeInt(sys.moon_count_archive !== undefined ? sys.moon_count_archive : item.sy_mnum, null),
+        circumbinary,
+        moon_note: String(sys.moon_note || MOON_ARCHIVE_NOTE)
+      };
 
       const provStr = String(m.mass_provenance || item.pl_bmassprov || '').toLowerCase();
       const isMinMass = Boolean(m.mass_is_minimum) || provStr === 'msini' || provStr === 'm*sin(i)';
@@ -1298,10 +1360,12 @@
         radius_earth: rObj,
         mass_earth: massObj,
         mass_is_minimum: isMinMass,
+        mass_provenance: m.mass_provenance || item.pl_bmassprov || null,
         density_gcm3: densObj,
         orbital_period_days: pObj,
         semi_major_axis_au: smaObj,
         eccentricity: eccObj,
+        inclination_deg: safeNumber(m.inclination_deg !== undefined ? m.inclination_deg : item.pl_orbincl, null),
         eq_temp_k: tObj,
         insolation_earth: insolObj,
         host_star: {
@@ -1310,7 +1374,9 @@
           radius_solar: radSolar,
           mass_solar: massSolar,
           density_gcm3: densStar,
-          distance_pc: distPc
+          age_gyr: ageGyr,
+          distance_pc: distPc,
+          vmag
         }
       };
 
@@ -1318,18 +1384,30 @@
       measuredBlock.eq_temp_k = astro.eq_temp;
       measuredBlock.insolation_earth = astro.insolation;
 
+      const locationBlock = {
+        ra_deg: safeNumber(loc.ra_deg !== undefined ? loc.ra_deg : item.ra, null),
+        dec_deg: safeNumber(loc.dec_deg !== undefined ? loc.dec_deg : item.dec, null),
+        galactic_lon_deg: safeNumber(loc.galactic_lon_deg !== undefined ? loc.galactic_lon_deg : item.glon, null),
+        galactic_lat_deg: safeNumber(loc.galactic_lat_deg !== undefined ? loc.galactic_lat_deg : item.glat, null),
+        distance_pc: distPc,
+        distance_ly: astro.distance_ly
+      };
+
       const plName = String(item.pl_name || `Target-${idx + 1}`);
       const slug = plName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `target-${idx + 1}`;
       const rForVis = rObj ? rObj.value : null;
       const tForVis = astro.eq_temp ? astro.eq_temp.value : null;
 
       return {
+        schema_version: String(item.schema_version || '2.1.0'),
         id: String(item.id || slug),
         pl_name: plName,
         hostname: String(item.hostname || 'Unknown Host'),
+        system: systemBlock,
+        location: locationBlock,
         discovery: {
           method: String(disc.method || item.discoverymethod || 'Transit'),
-          year: safeNumber(disc.year !== undefined ? disc.year : item.disc_year, null),
+          year: safeInt(disc.year !== undefined ? disc.year : item.disc_year, null),
           facility: String(disc.facility || item.disc_facility || 'NASA Exoplanet Archive')
         },
         measured: measuredBlock,
@@ -2171,8 +2249,16 @@
       const m = p.measured;
       const astro = p.derived || computeAstrophysics(m, p);
       const star = m.host_star;
-      const distPc = safeNumber(star.distance_pc, null);
-      const distStr = distPc !== null ? `${distPc.toFixed(2)} pc // ${(distPc * IAU.PC_TO_LY).toFixed(1)} ly` : 'DISTANCE: N/A';
+      const loc = p.location || {};
+      const sys = p.system || {};
+
+      const distPc = safeNumber(loc.distance_pc !== undefined ? loc.distance_pc : star.distance_pc, null);
+      const distLy = safeNumber(astro.distance_ly !== undefined ? astro.distance_ly : loc.distance_ly, null);
+      const lyComputed = distLy !== null ? distLy : (distPc !== null && distPc >= 0 ? distPc * IAU.PC_TO_LY : null);
+
+      const distStr = distPc !== null
+        ? `${distPc.toFixed(2)} pc${lyComputed !== null ? ` // ${lyComputed.toFixed(1)} ly` : ''}`
+        : 'DISTANCE: N/A';
       const distShort = distPc !== null ? `${distPc.toFixed(1)} pc` : 'DIST N/A';
       const tVal = m.eq_temp_k ? m.eq_temp_k.value : null;
       const limitPrefix = astro.is_lower_limit ? '\u2265 ' : '';
@@ -2332,7 +2418,7 @@
         massBandEl.classList.add('hidden');
       }
 
-      // Module 04: Characteristic Profile, Host Star & Derived Astrophysics
+      // Module 04: Characteristic Profile, Host Star, Derived Astrophysics & System/Location
       const starHex = kelvinToHex(star.teff_k);
       document.getElementById('tel-star-dot').style.background = starHex;
       document.getElementById('tel-star-spec').textContent = star.spectral_type;
@@ -2365,9 +2451,32 @@
         : 'N/A';
 
       document.getElementById('derived-physics-box').innerHTML = `
-        <div class="flex justify-between"><span class="text-slate-400">GRAVITY / DENSITY:</span><span class="text-sky-300">${gravStr} &bull; ${densStr}</span></div>
-        <div class="flex justify-between"><span class="text-slate-400">ESCAPE VELOCITY:</span><span class="text-amber-300">${vEscStr}</span></div>
-        <div class="flex justify-between"><span class="text-slate-400">FLUID ROCHE LIMIT:</span><span class="${astro.roche_ratio > 0.85 ? 'text-rose-400 font-semibold' : 'text-slate-300'}">${rocheStr}</span></div>
+        <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">GRAVITY / DENSITY:</span><span class="text-sky-300 text-right">${gravStr} &bull; ${densStr}</span></div>
+        <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">ESCAPE VELOCITY:</span><span class="text-amber-300">${vEscStr}</span></div>
+        <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">FLUID ROCHE LIMIT:</span><span class="${astro.roche_ratio > 0.85 ? 'text-rose-400 font-semibold' : 'text-slate-300'} text-right">${rocheStr}</span></div>
+      `;
+
+      const sCount = sys.star_count !== null ? sys.star_count : 'N/A';
+      const pCount = sys.planet_count !== null ? sys.planet_count : 'N/A';
+      const mCount = sys.moon_count_archive !== null ? sys.moon_count_archive : 'N/A';
+      const cbStr = sys.circumbinary === true ? 'CIRCUMBINARY' : (sys.circumbinary === false ? 'SINGLE-STAR ORBIT' : 'CB: N/A');
+      const ageStr = star.age_gyr !== null && star.age_gyr !== undefined ? `${star.age_gyr.toFixed(2)} Gyr` : 'AGE: N/A';
+      const hillStr = astro.hill_radius_au !== null && astro.hill_radius_au !== undefined
+        ? `${astro.hill_radius_au.toFixed(6)} AU`
+        : 'N/A';
+
+      const raStr = loc.ra_deg !== null && loc.ra_deg !== undefined ? `${loc.ra_deg.toFixed(3)}\u00b0` : 'N/A';
+      const decStr = loc.dec_deg !== null && loc.dec_deg !== undefined ? `${loc.dec_deg.toFixed(3)}\u00b0` : 'N/A';
+      const glonStr = loc.galactic_lon_deg !== null && loc.galactic_lon_deg !== undefined ? `${loc.galactic_lon_deg.toFixed(2)}\u00b0` : 'N/A';
+      const glatStr = loc.galactic_lat_deg !== null && loc.galactic_lat_deg !== undefined ? `${loc.galactic_lat_deg.toFixed(2)}\u00b0` : 'N/A';
+      const lyStr = lyComputed !== null ? `${lyComputed.toFixed(2)} ly` : 'N/A';
+
+      document.getElementById('system-location-box').innerHTML = `
+        <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">SYSTEM / STAR AGE:</span><span class="text-sky-300 text-right">${sCount}★ / ${pCount}p &bull; ${ageStr} &bull; ${cbStr}</span></div>
+        <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">HILL SPHERE / MOONS:</span><span class="text-amber-300 text-right">${hillStr} &bull; ${mCount} cat.</span></div>
+        <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">RA / DEC (ICRS):</span><span class="text-slate-200 text-right">${raStr}, ${decStr}</span></div>
+        <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">GALACTIC / LY:</span><span class="text-slate-300 text-right">l=${glonStr}, b=${glatStr} &bull; ${lyStr}</span></div>
+        <div class="text-[9px] text-slate-500 leading-snug pt-0.5 border-t border-slate-800/70">${sys.moon_note || MOON_ARCHIVE_NOTE}</div>
       `;
 
       const yrStr = p.discovery.year ? ` (${p.discovery.year})` : '';
@@ -2383,10 +2492,11 @@
       const tokens = rawQuery.trim().split(/\s+/).filter(Boolean);
       const numericRules = [];
       const fieldRules = [];
+      const boolRules = [];
       const textTerms = [];
 
-      const numRe = /^(r|rad|radius|t|teq|temp|m|mass|p|per|period|e|ecc|d|dist|y|year)(<=|>=|<|>|=)(-?\d+(?:\.\d+)?)$/i;
-      const fieldRe = /^(star|host|method|spec|fac|facility):(.+)$/i;
+      const numRe = /^(r|rad|radius|t|teq|temp|m|mass|p|per|period|e|ecc|d|dist|y|year|hill|moons?|stars?|planets?|age|ra|dec)(<=|>=|<|>|=)(-?\d+(?:\.\d+)?)$/i;
+      const fieldRe = /^(star|host|method|spec|fac|facility|cb|circumbinary):(.+)$/i;
 
       for (const tok of tokens) {
         const nm = tok.match(numRe);
@@ -2396,12 +2506,19 @@
         }
         const fm = tok.match(fieldRe);
         if (fm) {
-          fieldRules.push({ field: fm[1].toLowerCase(), needle: fm[2].toLowerCase() });
+          const fName = fm[1].toLowerCase();
+          const fVal = fm[2].toLowerCase();
+          if (fName === 'cb' || fName === 'circumbinary') {
+            if (fVal === 'true' || fVal === '1' || fVal === 'yes') boolRules.push({ key: 'cb', expected: true });
+            else if (fVal === 'false' || fVal === '0' || fVal === 'no') boolRules.push({ key: 'cb', expected: false });
+          } else {
+            fieldRules.push({ field: fName, needle: fVal });
+          }
           continue;
         }
         textTerms.push(tok.toLowerCase());
       }
-      return { numericRules, fieldRules, textTerms };
+      return { numericRules, fieldRules, boolRules, textTerms };
     }
 
     function evalNumericOp(lhs, op, rhs) {
@@ -2476,7 +2593,7 @@
       const rawQ = document.getElementById('hud-search')?.value || '';
       const thermalFilter = document.getElementById('hud-thermal-filter')?.value || 'ALL';
       const sortBy = document.getElementById('hud-sort')?.value || 'name';
-      const { numericRules, fieldRules, textTerms } = parseCatalogQuery(rawQ);
+      const { numericRules, fieldRules, boolRules, textTerms } = parseCatalogQuery(rawQ);
       const activeClassNormalized = currentFilter === 'ALL'
         ? 'ALL'
         : normalizePlanetClassName(currentFilter, null);
@@ -2492,12 +2609,23 @@
           let lhs = null;
           if (rule.key.startsWith('r')) lhs = p.measured.radius_earth?.value;
           else if (rule.key.startsWith('t')) lhs = p.measured.eq_temp_k?.value;
-          else if (rule.key.startsWith('m')) lhs = p.measured.mass_earth?.value;
+          else if (rule.key.startsWith('m') && !rule.key.startsWith('moon')) lhs = p.measured.mass_earth?.value;
+          else if (rule.key.startsWith('moon')) lhs = p.system?.moon_count_archive;
+          else if (rule.key.startsWith('star')) lhs = p.system?.star_count;
+          else if (rule.key.startsWith('planet')) lhs = p.system?.planet_count;
+          else if (rule.key.startsWith('hill')) lhs = p.derived?.hill_radius_au;
+          else if (rule.key.startsWith('age')) lhs = p.measured.host_star?.age_gyr;
+          else if (rule.key === 'ra') lhs = p.location?.ra_deg;
+          else if (rule.key === 'dec') lhs = p.location?.dec_deg;
           else if (rule.key.startsWith('p')) lhs = p.measured.orbital_period_days?.value;
           else if (rule.key.startsWith('e')) lhs = p.measured.eccentricity?.value;
-          else if (rule.key.startsWith('d')) lhs = p.measured.host_star?.distance_pc;
+          else if (rule.key.startsWith('d')) lhs = p.location?.distance_pc ?? p.measured.host_star?.distance_pc;
           else if (rule.key.startsWith('y')) lhs = p.discovery?.year;
           if (!evalNumericOp(lhs, rule.op, rule.val)) return false;
+        }
+
+        for (const br of boolRules) {
+          if (br.key === 'cb' && Boolean(p.system?.circumbinary) !== br.expected) return false;
         }
 
         for (const fr of fieldRules) {
@@ -2508,7 +2636,7 @@
         }
 
         if (textTerms.length > 0) {
-          const haystack = `${p.pl_name} ${p.hostname} ${p.visual.planet_class} ${p.visual.thermal_regime} ${p.discovery.method} ${p.discovery.facility} ${p.discovery.year || ''} ${p.measured.host_star.spectral_type}`.toLowerCase();
+          const haystack = `${p.pl_name} ${p.hostname} ${p.visual.planet_class} ${p.visual.thermal_regime} ${p.discovery.method} ${p.discovery.facility} ${p.discovery.year || ''} ${p.measured.host_star.spectral_type} ${p.system?.circumbinary ? 'circumbinary' : ''}`.toLowerCase();
           for (const term of textTerms) {
             if (!haystack.includes(term)) return false;
           }
@@ -2531,8 +2659,12 @@
           return (safeNumber(a.measured.eq_temp_k?.value, 1e9)) - (safeNumber(b.measured.eq_temp_k?.value, 1e9));
         }
         if (sortBy === 'dist_asc') {
-          const da = a.measured.host_star.distance_pc > 0 ? a.measured.host_star.distance_pc : 999999;
-          const db = b.measured.host_star.distance_pc > 0 ? b.measured.host_star.distance_pc : 999999;
+          const da = (a.location?.distance_pc ?? a.measured.host_star.distance_pc) > 0
+            ? (a.location?.distance_pc ?? a.measured.host_star.distance_pc)
+            : 999999;
+          const db = (b.location?.distance_pc ?? b.measured.host_star.distance_pc) > 0
+            ? (b.location?.distance_pc ?? b.measured.host_star.distance_pc)
+            : 999999;
           return da - db;
         }
         if (sortBy === 'year_desc') {
@@ -2579,8 +2711,8 @@
         const rVal = p.measured.radius_earth ? p.measured.radius_earth.value : null;
         const tVal = p.measured.eq_temp_k ? p.measured.eq_temp_k.value : null;
         return `
-          <button type="button" onclick="selectPlanetById('${p.id.replace(/'/g, "\\'")}')"
-            class="w-full text-left px-2.5 py-2 rounded-lg border transition-all flex items-center justify-between gap-2 ${
+          <button type="button" data-planet-id="${encodeURIComponent(p.id)}"
+            class="target-item-btn w-full text-left px-2.5 py-2 rounded-lg border transition-all flex items-center justify-between gap-2 ${
               isSelected
                 ? 'bg-sky-500/20 border-sky-400/70 text-white shadow-[0_0_12px_rgba(56,189,248,0.18)]'
                 : 'bg-[#03050a]/65 border-slate-800/80 text-slate-300 hover:border-sky-500/40 hover:bg-slate-900/70'
@@ -2590,12 +2722,19 @@
               <div class="font-mono text-[10px] text-slate-400 truncate">${p.hostname} &bull; ${p.visual.planet_class}</div>
             </div>
             <div class="text-right font-mono text-[10px] shrink-0">
-              <div class="text-sky-300 font-semibold">${rVal !== null ? `${rVal.toFixed(2)} R\u2295` : 'R: N/A'}</div>
+              <div class="text-sky-300 font-semibold">${formatRadiusShort(rVal)}</div>
               <div class="text-amber-300/90">${formatTemp(tVal)}</div>
             </div>
           </button>
         `;
       }).join('');
+
+      listEl.querySelectorAll('.target-item-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const decodedId = decodeURIComponent(btn.dataset.planetId || '');
+          if (decodedId) selectPlanetById(decodedId);
+        });
+      });
     }
 
     function selectPlanetById(id) {
@@ -2775,10 +2914,19 @@
         const cy = yPos(p.measured.radius_earth.value);
         const col = regimeColors[p.visual.thermal_regime] || '#38bdf8';
         const isSel = currentPlanet && p.id === currentPlanet.id;
-        return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${isSel ? 6 : 3.6}" fill="${col}" fill-opacity="${isSel ? 0.95 : 0.72}" stroke="${isSel ? '#ffffff' : 'none'}" stroke-width="1.5" />`;
+        return `<circle class="scatter-dot cursor-pointer" data-planet-id="${encodeURIComponent(p.id)}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${isSel ? 6 : 3.6}" fill="${col}" fill-opacity="${isSel ? 0.95 : 0.72}" stroke="${isSel ? '#ffffff' : 'none'}" stroke-width="1.5"><title>${p.pl_name} (${p.hostname}) — ${p.measured.radius_earth.value} R\u2295, ${formatTemp(p.measured.eq_temp_k.value)}</title></circle>`;
       }).join('');
 
       svg.innerHTML = gridSvg + dotsSvg;
+      svg.querySelectorAll('.scatter-dot').forEach((dot) => {
+        dot.addEventListener('click', () => {
+          const decodedId = decodeURIComponent(dot.dataset.planetId || '');
+          if (decodedId) {
+            selectPlanetById(decodedId);
+            switchMainMode('scanner');
+          }
+        });
+      });
 
       const cardSlice = EXOPLANETS.slice(0, 48);
       cardsEl.innerHTML = cardSlice.map((p) => {
@@ -2786,18 +2934,28 @@
         const rVal = p.measured.radius_earth ? p.measured.radius_earth.value : null;
         const tVal = p.measured.eq_temp_k ? p.measured.eq_temp_k.value : null;
         return `
-          <button type="button" onclick="selectPlanetById('${p.id.replace(/'/g, "\\'")}'); switchMainMode('scanner');"
-            class="text-left p-3 rounded-xl border transition-all ${
+          <button type="button" data-planet-id="${encodeURIComponent(p.id)}"
+            class="cartography-card-btn text-left p-3 rounded-xl border transition-all ${
               isSel ? 'bg-sky-500/20 border-sky-400' : 'bg-[#03050a]/75 border-slate-800 hover:border-sky-500/40'
             }">
             <div class="flex items-center justify-between gap-2">
               <span class="font-mono text-xs font-bold text-white truncate">${p.pl_name}</span>
-              <span class="font-mono text-[10px] text-sky-300">${rVal !== null ? `${rVal.toFixed(2)} R\u2295` : 'N/A'}</span>
+              <span class="font-mono text-[10px] text-sky-300">${formatRadiusShort(rVal)}</span>
             </div>
             <div class="font-mono text-[10px] text-slate-400 mt-1">${p.hostname} &bull; ${formatTemp(tVal)}</div>
           </button>
         `;
       }).join('');
+
+      cardsEl.querySelectorAll('.cartography-card-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const decodedId = decodeURIComponent(btn.dataset.planetId || '');
+          if (decodedId) {
+            selectPlanetById(decodedId);
+            switchMainMode('scanner');
+          }
+        });
+      });
 
       if (footerEl) {
         footerEl.innerHTML = `
@@ -2848,7 +3006,7 @@
         const declaredCount = safeNumber(data?.count, null);
         if (declaredCount !== null && declaredCount !== rawList.length) {
           console.warn(
-            `[AETHER] Truncated/mismatched exoplanets.json: declared count (${declaredCount}) != planets length (${rawList.length}). Re-run fetch_exoplanets.py to regenerate full catalog.`
+            `[AETHER] Truncated/mismatched exoplanets.json: declared count (${declaredCount}) != planets length (${rawList.length}). Re-run sync_nasa_archive.py to regenerate full catalog.`
           );
         }
 
@@ -2890,3 +3048,10 @@
   </script>
 </body>
 </html>
+```[cite: 18]
+
+### How to Put This in Place
+1. Save the code above as **`index.html`** in your project folder/GitHub repository alongside **`exoplanets.json`** and **`sync_nasa_archive.py`**.
+2. Hard-refresh (`Ctrl+F5`) the page after uploading `exoplanets.json` and `index.html` to verify the live archive badge, the new **System / Hill Sphere / Sky Coordinates** block in Module 04, and tokens like `hill>0.01` or `cb:true`.
+
+Would you like to visualize the Hill sphere or sky/galactic coordinates with an extra overlay or chart next?
